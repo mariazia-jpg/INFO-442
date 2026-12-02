@@ -102,6 +102,35 @@ describe('Sign Up page', () => {
     await expectPath(page, '/signup');
     assert.equal(await accountCount(page), 0);
   });
+
+  it('#48 one submit marks every field that has a problem', async () => {
+    const page = await ctx.newPage();
+    await page.go('/signup');
+    await submitSignUp(page, '', '');
+    const messages = await page.getByRole('alert').allInnerTexts();
+    assert.deepEqual(messages, ['Enter your email.', 'Enter a password.']);
+    assert.equal(await page.getByLabel('Email').getAttribute('aria-invalid'), 'true');
+    assert.equal(await passwordField(page).getAttribute('aria-invalid'), 'true');
+
+    await submitSignUp(page, 'not-an-email', 'short');
+    const formatMessages = await page.getByRole('alert').allInnerTexts();
+    assert.equal(formatMessages.length, 2);
+    assert.match(formatMessages[0], /valid email/i);
+    assert.match(formatMessages[1], /at least 8 characters/i);
+
+    // Fixing one field clears its error on the next submit and keeps the other.
+    await submitSignUp(page, uniqueEmail(), 'short');
+    assert.match(await textOf(alert(page)), /at least 8 characters/i);
+    assert.equal(await page.getByLabel('Email').getAttribute('aria-invalid'), null);
+    assert.equal(await accountCount(page), 0);
+  });
+
+  it('#47 a signed-in user who opens Sign Up is sent to Clothing Upload', async () => {
+    const page = await ctx.newPage();
+    await signUp(page);
+    await page.go('/signup');
+    await expectPath(page, '/upload');
+  });
 });
 
 describe('Log In page', () => {

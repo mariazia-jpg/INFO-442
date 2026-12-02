@@ -99,7 +99,43 @@ describe('Style questions', () => {
     const page = await ctx.newPage();
     await signUp(page); // Sign Up → Question 1
     await back(page).click();
-    await expectPath(page, '/signup');
+    // The page before is Sign Up. The new account is signed in, so Sign Up
+    // sends it on to Clothing Upload (#47) instead of showing the form again.
+    await expectPath(page, '/upload');
+  });
+
+  it('#42 Back on Question 1 never moves forward, after Next or Back', async () => {
+    const page = await ctx.newPage();
+    await signUp(page);
+    await page.locator('fieldset input').first().check();
+    await next(page).click();
+    await expectPath(page, '/questions/2');
+    await back(page).click();
+    await expectPath(page, '/questions/1');
+    await back(page).click();
+    await expectPath(page, '/upload'); // the page before Question 1 (see Q17)
+  });
+
+  it('#42 Back from Edit on Preferences walks down to Question 1, then returns to Preferences', async () => {
+    const page = await ctx.newPage();
+    await reachPreferences(page);
+    await page.getByRole('button', { name: 'Edit' }).click();
+    let step = Number((await textOf(page.locator('.question-count'))).match(/Question (\d+)/)[1]);
+    while (step > 1) {
+      await back(page).click();
+      step -= 1;
+      await expectUrl(page, new RegExp(`/questions/${step}\\?edit=1$`));
+    }
+    await back(page).click();
+    await expectPath(page, '/preferences');
+  });
+
+  it('#42 Back on Question 1 opened directly in edit mode returns to Preferences', async () => {
+    const page = await ctx.newPage();
+    await reachPreferences(page);
+    await page.go('/questions/1?edit=1');
+    await back(page).click();
+    await expectPath(page, '/preferences');
   });
 
   it('Q18 / Q20 Skip moves on without answering; Skip on Question 5 shows Profile Complete', async () => {

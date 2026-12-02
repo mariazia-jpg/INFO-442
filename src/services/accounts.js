@@ -11,12 +11,17 @@
 
 import { KEYS, readJsonSafe, remove, writeJson } from './storage.js';
 import { sha256Hex } from '../lib/sha256.js';
-import { validateLogIn, validateSignUp } from '../lib/validation.js';
+import { signUpFieldErrors, validateLogIn, validateSignUp } from '../lib/validation.js';
 
 export class AccountError extends Error {
-  constructor(code) {
+  /**
+   * `code` is the main error. `fields`, when given, has an error code (or null)
+   * for each form field, so a form can mark every problem at once.
+   */
+  constructor(code, fields = null) {
     super(code);
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -69,14 +74,15 @@ export function getCurrentUser() {
 /**
  * Creates an account and logs it in (S6).
  * Error codes: email-required, password-required, invalid-email, weak-password, email-in-use.
+ * The error's `fields` holds the problem with each field: { email, password }.
  */
 export async function signUp(email, password) {
   const problem = validateSignUp(email, password);
-  if (problem) throw new AccountError(problem);
+  if (problem) throw new AccountError(problem, signUpFieldErrors(email, password));
 
   const normalized = email.trim().toLowerCase();
   const accounts = loadAccounts();
-  if (accounts[normalized]) throw new AccountError('email-in-use');
+  if (accounts[normalized]) throw new AccountError('email-in-use', { email: 'email-in-use', password: null });
 
   const salt = newSalt();
   const account = {

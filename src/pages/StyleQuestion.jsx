@@ -95,9 +95,15 @@ export default function StyleQuestion({ step }) {
     );
   }
 
+  // Where Next and Skip lead. Moving to the next question records which
+  // question it came from, so Back there can return through browser history.
+  const forward =
+    step < QUESTION_COUNT
+      ? { to: `/questions/${step + 1}${query}`, state: { fromQuestion: step } }
+      : { to: editing ? '/preferences' : '/profile-complete' };
+
   function goForward() {
-    if (step < QUESTION_COUNT) navigate(`/questions/${step + 1}${query}`);
-    else navigate(editing ? '/preferences' : '/profile-complete');
+    navigate(forward.to, { state: forward.state });
   }
 
   async function handleNext() {
@@ -110,13 +116,29 @@ export default function StyleQuestion({ step }) {
     goForward();
   }
 
+  // True when this run of questions started from a direct visit (typed URL,
+  // bookmark or refresh), so there is no app page in history before it.
+  const directEntry = location.key === 'default' || Boolean(location.state?.directEntry);
+
+  /**
+   * Back never adds a history entry (#42). Pushing the previous question used
+   * to leave the later question behind it in history, so Back on Question 1
+   * (which goes back in history, Q17) landed on Question 2 again.
+   */
   function handleBack() {
     if (step > 1) {
-      navigate(`/questions/${step - 1}${query}`);
-    } else if (location.key !== 'default') {
+      if (location.state?.fromQuestion === step - 1) {
+        navigate(-1); // reached by Next or Skip: step back through history
+      } else {
+        // Opened partway through (Edit on Preferences starts at Question 4):
+        // swap this entry for the previous question, so Question 1's Back
+        // still leads to the page before the questions.
+        navigate(`/questions/${step - 1}${query}`, { replace: true, state: { directEntry } });
+      }
+    } else if (!directEntry) {
       navigate(-1); // Q17: whatever page came before Question 1
     } else {
-      navigate('/');
+      navigate(editing ? '/preferences' : '/');
     }
   }
 
@@ -133,7 +155,7 @@ export default function StyleQuestion({ step }) {
         <button type="button" className="text-link" onClick={handleBack}>
           <span aria-hidden="true">←</span> Back
         </button>
-        <Link to={step < QUESTION_COUNT ? `/questions/${step + 1}${query}` : editing ? '/preferences' : '/profile-complete'} className="text-link">
+        <Link to={forward.to} state={forward.state} className="text-link">
           Skip
         </Link>
       </div>
