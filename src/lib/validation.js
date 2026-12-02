@@ -8,16 +8,32 @@ export function isValidEmail(email) {
 }
 
 /**
- * Validates the Sign Up form. Returns an error code or null.
+ * Checks each Sign Up field on its own, so the form can show every problem
+ * after one submit (#48). Returns { email, password }: an error code for each
+ * field, or null when that field is fine.
+ */
+export function signUpFieldErrors(email, password) {
+  let emailError = null;
+  if (!String(email).trim()) emailError = 'email-required';
+  else if (!isValidEmail(email)) emailError = 'invalid-email';
+
+  let passwordError = null;
+  if (!password) passwordError = 'password-required';
+  else if (password.length < MIN_PASSWORD_LENGTH) passwordError = 'weak-password';
+
+  return { email: emailError, password: passwordError };
+}
+
+/**
+ * Validates the Sign Up form. Returns the most important error code, or null.
  * Order matters: empty fields first (S11), then format (S10), then length (S9).
  * "Email already in use" (S8) is checked by the account service.
  */
 export function validateSignUp(email, password) {
-  if (!String(email).trim()) return 'email-required';
-  if (!password) return 'password-required';
-  if (!isValidEmail(email)) return 'invalid-email';
-  if (password.length < MIN_PASSWORD_LENGTH) return 'weak-password';
-  return null;
+  const fields = signUpFieldErrors(email, password);
+  if (fields.email === 'email-required') return fields.email;
+  if (fields.password === 'password-required') return fields.password;
+  return fields.email || fields.password;
 }
 
 /** Validates the Log In form (L8). Returns an error code or null. */
