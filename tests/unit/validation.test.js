@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { isValidEmail, validateLogIn, validatePhoto, validateSignUp } from '../../src/lib/validation.js';
+import { isValidEmail, signUpFieldErrors, validateLogIn, validatePhoto, validateSignUp } from '../../src/lib/validation.js';
 import { clothingTypeFromFileName, clothingTypeFromPredictions } from '../../src/lib/clothingLabels.js';
 import { sha256Bytes, sha256Hex } from '../../src/lib/sha256.js';
 
@@ -26,6 +26,19 @@ describe('Sign Up and Log In validation', () => {
   it('S9 requires 8 or more characters', () => {
     assert.equal(validateSignUp('a@b.co', '1234567'), 'weak-password');
     assert.equal(validateSignUp('a@b.co', '12345678'), null);
+  });
+
+  it('#48 reports a problem for every Sign Up field at once', () => {
+    assert.deepEqual(signUpFieldErrors('', ''), { email: 'email-required', password: 'password-required' });
+    assert.deepEqual(signUpFieldErrors('not-an-email', 'short'), { email: 'invalid-email', password: 'weak-password' });
+    assert.deepEqual(signUpFieldErrors('a@b.co', ''), { email: null, password: 'password-required' });
+    assert.deepEqual(signUpFieldErrors('', '12345678'), { email: 'email-required', password: null });
+    assert.deepEqual(signUpFieldErrors('a@b.co', '12345678'), { email: null, password: null });
+  });
+
+  it('validateSignUp keeps empty fields ahead of format and length', () => {
+    assert.equal(validateSignUp('not-an-email', ''), 'password-required');
+    assert.equal(validateSignUp('not-an-email', 'short'), 'invalid-email');
   });
 });
 
