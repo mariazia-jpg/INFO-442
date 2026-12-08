@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ActionBar, Alert, ProgressTracker, Spinner, usePageTitle } from '../components/ui.jsx';
+import ProjectSpec, { getProjectSpec } from '../components/ProjectSpec.jsx';
 import { assetUrl, findProject } from '../services/projects.js';
 
 /** Tutorial Details (T1–T12). */
@@ -63,6 +64,7 @@ export default function TutorialDetails() {
     );
   }
 
+  const adjustableSpec = getProjectSpec(project.id);
   const available = project.tutorialAvailable !== false && Boolean(project.tutorialUrl);
 
   return (
@@ -73,9 +75,15 @@ export default function TutorialDetails() {
           <strong>Tutorial unavailable.</strong> This tutorial may not be available right now. Try another project.
         </Alert>
       )}
-      <img className="hero-image" src={assetUrl(project.image)} alt={`Illustration of the ${project.title} project`} width="400" height="300" />
+      {!adjustableSpec && (
+        <figure className="tutorial-preview">
+          <img className="hero-image" src={assetUrl(project.image)} alt={`Example result for ${project.title}`} width="600" height="400" />
+          <figcaption>Example result</figcaption>
+        </figure>
+      )}
       <p className="eyebrow">{project.projectType}</p>
       <h1>{project.title}</h1>
+      {adjustableSpec && <ProjectSpec key={project.id} projectId={project.id} title={project.title} spec={adjustableSpec} />}
       <ul className="tags" aria-label="Difficulty and time">
         <li>{project.difficulty}</li>
         <li>{project.estimatedTime}</li>
@@ -89,6 +97,23 @@ export default function TutorialDetails() {
           {project.materials.map((material) => <li key={material}>{material}</li>)}
         </ul>
       </section>
+      {project.designSpec && (
+        <section className="design-spec" aria-labelledby="design-spec-heading">
+          <h2 id="design-spec-heading">Construction notes</h2>
+          {!adjustableSpec && <figure>
+            <img src={assetUrl(project.designSpec.image)} alt={project.designSpec.imageAlt} width="720" height="480" loading="lazy" />
+            <figcaption>Front and back concept sketches</figcaption>
+          </figure>}
+          <dl>
+            {project.designSpec.details.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {available && project.tutorialSource && <p className="muted small">Tutorial by {project.tutorialSource}</p>}
 
       <ActionBar>

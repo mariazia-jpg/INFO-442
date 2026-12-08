@@ -72,7 +72,7 @@
       "title": "Cold-Shoulder Button-Up Crop",
       "description": "Cut a button-up shirt into a cold-shoulder crop top.",
       "transformation": "Crop a button-up shirt and cut shoulder openings to create a cold-shoulder top. Follow the linked tutorial for the cutting pattern and finishing options.",
-      "image": "images/projects/top-cold-shoulder.svg",
+      "image": "images/projects/crop-preview.jpg",
       "clothingType": "Top",
       "projectType": "No-Sew Project",
       "category": "Tops",
@@ -88,7 +88,7 @@
       "title": "Shirt-Scrap Scrunchie",
       "description": "Make a scrunchie from a top you no longer wear.",
       "transformation": "Cut a rectangle from the back panel of the top, sew it into a tube by hand, feed elastic through, and close the seam. Prints and stripes make the best scrunchies.",
-      "image": "images/projects/top-scrunchie.svg",
+      "image": "images/projects/scrunchie-preview.jpg",
       "clothingType": "Top",
       "projectType": "Hand-Sewn Project",
       "category": "Accessories",
@@ -97,6 +97,35 @@
       "tutorialUrl": "https://www.redtedart.com/how-to-make-a-scrunchie/",
       "tutorialSource": "Red Ted Art",
       "tutorialAvailable": true
+    },
+    {
+      "id": "sleeveless-warmup-hoodie",
+      "materials": [
+        "Pullover hoodie"
+      ],
+      "title": "Sleeveless Warm-Up Hoodie",
+      "description": "Turn an old hoodie into a sleeveless layer for warm-ups.",
+      "transformation": "Cut off both sleeves on the sleeve side of the shoulder seams. Keep the original hood, hem, and pocket intact.",
+      "image": "images/projects/hoodie-preview.jpg",
+      "clothingType": "Top",
+      "projectType": "No-Sew Project",
+      "category": "Tops",
+      "difficulty": "Beginner",
+      "estimatedTime": "20 min",
+      "tutorialUrl": "https://www.youtube.com/watch?v=GLPA85Lr5oo",
+      "tutorialSource": "Thundrbro",
+      "tutorialAvailable": true,
+      "startingGarment": "Pullover hoodie",
+      "designSpec": {
+        "image": "images/projects/hoodie-design-spec.jpg",
+        "imageAlt": "Front and back technical drawings of a sleeveless pullover hoodie, with a kangaroo pocket on the front",
+        "details": [
+          { "label": "Silhouette", "value": "Relaxed sleeveless pullover. Keep the original body length." },
+          { "label": "Armholes", "value": "Follow the original sleeve seam. Match left and right before trimming further." },
+          { "label": "Keep", "value": "Original hood, front pocket, any front graphic, and ribbed hem." },
+          { "label": "Finish", "value": "Raw cut edges. Check how the fabric behaves on a sleeve offcut first." }
+        ]
+      }
     },
     {
       "id": "cropped-high-low-button-down",
@@ -263,6 +292,10 @@
     {
       "projectId": "shirt-scrap-scrunchie",
       "toolId": "needle-thread"
+    },
+    {
+      "projectId": "sleeveless-warmup-hoodie",
+      "toolId": "scissors"
     },
     {
       "projectId": "cropped-high-low-button-down",

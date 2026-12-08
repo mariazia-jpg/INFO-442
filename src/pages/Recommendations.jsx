@@ -50,10 +50,12 @@ export default function Recommendations() {
   const { prefs, matches } = state;
 
   return (
-    <>
+    <div className="ideas-page">
       <ProgressTracker current="Ideas" />
-      <p className="eyebrow">Your matches</p>
-      <h1>Ideas for {yourItem(clothingType)}</h1>
+      <div className="ideas-heading">
+        <p className="eyebrow">Your matches</p>
+        <h1>Ideas for {yourItem(clothingType)}</h1>
+      </div>
 
       {prefs && (
         <div className="prefs-bar">
@@ -93,6 +95,6 @@ export default function Recommendations() {
           </ActionBar>
         </>
       )}
-    </>
+    </div>
   );
 }
