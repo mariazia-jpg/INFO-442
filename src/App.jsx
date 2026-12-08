@@ -33,6 +33,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="questions/:step" element={<StyleQuestionRoute />} />
           <Route path="profile-complete" element={<ProfileComplete />} />
+          <Route path="profile" element={<ProfileComplete savedProfile />} />
           <Route path="upload" element={<Upload />} />
 
           {/* A3: these need a photo uploaded in this session. */}

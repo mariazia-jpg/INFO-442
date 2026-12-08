@@ -61,7 +61,9 @@ export default function Preferences() {
             </div>
             <div className="summary-row">
               <dt>Tools</dt>
-              <dd className={prefs.tools.length ? undefined : 'not-set'}>{prefs.tools.length ? prefs.tools.join(', ') : 'Not set'}</dd>
+              <dd className={prefs.tools.length || prefs.toolsConfigured ? undefined : 'not-set'}>
+                {prefs.tools.join(', ') || (prefs.toolsConfigured ? 'None selected' : 'Not set')}
+              </dd>
             </div>
           </dl>
         </section>

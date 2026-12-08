@@ -108,7 +108,16 @@ describe('User Tools persistence', () => {
     await savePreferences('other', { tools: ['Sewing Machine'] });
     await savePreferences('abel', { tools: [] });
     assert.deepEqual((await loadPreferences('abel')).toolIds, []);
+    assert.equal((await loadPreferences('abel')).toolsConfigured, true);
     assert.deepEqual((await loadPreferences('other')).toolIds, ['sewing-machine']);
+  });
+
+  it('#45 distinguishes leaving tools unanswered from saving an empty list', async () => {
+    await savePreferences('abel', { experienceLevel: 'Beginner' });
+    assert.equal((await loadPreferences('abel')).toolsConfigured, false);
+    await savePreferences('abel', { tools: [] });
+    await savePreferences('abel', { experienceLevel: 'Intermediate' });
+    assert.equal((await loadPreferences('abel')).toolsConfigured, true);
   });
 
   it('rejects unknown tools and mismatched user rows', async () => {
