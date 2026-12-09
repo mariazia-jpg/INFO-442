@@ -325,4 +325,47 @@ describe('Tutorial Details page', () => {
     assert.equal(await textOf(heading(page)), 'Project not found');
     assert.ok(await page.getByRole('link', { name: /Home page/ }).isVisible());
   });
+
+  it('#52 shows an estimated impact card for the item type, with sources', async () => {
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await cards(page).first().getByRole('link').click();
+    await expectUrl(page, /\/ideas\/.+/);
+    const card = page.getByRole('region', { name: 'Your impact' });
+    await card.waitFor();
+    const text = await textOf(card);
+    assert.match(text, /Upcycling your pants instead of buying a new one saves an estimated/);
+    assert.match(text, /Water 6,530 litres/);
+    assert.match(text, /CO₂ emissions 15\.6 kg/);
+    assert.match(text, /Textile waste kept out of landfill 0\.6 kg/);
+    assert.match(text, /typical cotton pair of pants weighing about 600 g/);
+    await card.getByText('Sources').click();
+    const links = card.getByRole('link');
+    assert.equal(await links.count(), 2);
+    assert.equal(await links.first().getAttribute('target'), '_blank');
+  });
+
+  for (const width of [360, 768, 1440]) {
+    it(`#52 the impact card is readable at ${width}px`, async () => {
+      const page = await ctx.newPage({ viewport: { width, height: 900 } });
+      await toIdeas(page, { name: 'tshirt' });
+      await cards(page).first().getByRole('link').click();
+      await expectUrl(page, /\/ideas\/.+/);
+      const card = page.getByRole('region', { name: 'Your impact' });
+      await card.waitFor();
+      const box = await card.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width, 'card fits the screen');
+      const overflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth - window.innerWidth;
+      });
+      assert.ok(overflow <= 0, `page overflows by ${overflow}px`);
+      const stats = await card.locator('.impact-stat').evaluateAll((elements) => {
+        return elements.map((element) => {
+          return Math.round(element.getBoundingClientRect().top);
+        });
+      });
+      // Stacked on phones, side by side from 768px.
+      assert.equal(new Set(stats).size, width < 768 ? 3 : 1);
+    });
+  }
 });

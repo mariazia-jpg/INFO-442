@@ -15,6 +15,9 @@
   --error-text: #8a1c1c;     /* 7.3:1 on --error-bg */
   --disabled-bg: #e8e8e8;
   --disabled-text: #595959;  /* 5.7:1 on --disabled-bg */
+  --impact-bg: #edf5ee;
+  --impact-line: #a9cdb0;
+  --impact-text: #1d5c2e;    /* 7.6:1 on white */
   --radius: 12px;
   --page-width: 560px;       /* forms, text and the bottom action bar */
   --medium-width: 760px;     /* question choices, Recognition, Tutorial Details on laptops */
@@ -995,9 +998,77 @@ a {
   object-fit: cover;
 }
 
+/* ---------- Your impact (#52) ---------- */
+
+.impact-card {
+  margin: 20px 0;
+  padding: 16px;
+  background: var(--impact-bg);
+  border-color: var(--impact-line);
+}
+
+.impact-intro {
+  margin: 0 0 12px;
+}
+
+.impact-stats {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.impact-stat {
+  display: flex;
+  /* The number is the dd, so reverse to show it above its label, and keep it at the top so numbers line up when a label wraps. */
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  background: var(--white);
+  border-radius: 8px;
+}
+
+.impact-stat dt {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.impact-stat dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--impact-text);
+}
+
+.impact-note {
+  margin: 0 0 8px;
+}
+
+.impact-sources summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.impact-sources ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 0.875rem;
+}
+
+.impact-sources a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Larger screens (NF-A6) ---------- */
 
 @media (min-width: 768px) {
+  .impact-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   :root {
     --gutter: 24px;
   }
