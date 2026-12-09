@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ActionBar, Alert, Spinner, StatusIcon, usePageTitle } from '../components/ui.jsx';
+import ImpactSummary from '../components/ImpactSummary.jsx';
 import { loadPreferences } from '../services/preferences.js';
 
 const NOT_SET = 'Not set';
@@ -59,6 +60,7 @@ export default function ProfileComplete({ savedProfile = false }) {
           ))}
         </dl>
       )}
+      {savedProfile && <ImpactSummary />}
 
       <ActionBar>
         {savedProfile ? (

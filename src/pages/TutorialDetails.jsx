@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import MaterialsChecklist from '../components/MaterialsChecklist.jsx';
 import { ActionBar, Alert, ProgressTracker, Spinner, usePageTitle } from '../components/ui.jsx';
 import ImpactCard from '../components/ImpactCard.jsx';
+import MarkDoneButton from '../components/MarkDoneButton.jsx';
 import ProjectSpec, { getProjectSpec } from '../components/ProjectSpec.jsx';
 import { assetUrl, findProject } from '../services/projects.js';
 
@@ -124,6 +125,7 @@ export default function TutorialDetails() {
         <p className="muted small">Tutorial by {project.tutorialSource}</p>
       )}
       <ImpactCard clothingType={project.clothingType} />
+      <MarkDoneButton key={project.id} projectId={project.id} />
 
       <ActionBar>
         {available && !hasDesignOptions && (

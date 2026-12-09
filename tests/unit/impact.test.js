@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CO2E_KG_PER_KG, IMPACT_SOURCES, TYPICAL_WEIGHT_KG, WATER_LITRES_PER_KG, estimateImpact,
+  CO2E_KG_PER_KG, IMPACT_SOURCES, TYPICAL_WEIGHT_KG, WATER_LITRES_PER_KG, estimateImpact, sumImpact,
 } from '../../src/lib/impact.js';
 import { CLOTHING_TYPES } from '../../src/lib/constants.js';
 
@@ -49,5 +49,24 @@ describe('estimateImpact', () => {
       assert.ok(source.label);
       assert.match(source.url, /^https:\/\//);
     });
+  });
+});
+
+describe('sumImpact', () => {
+  it('#61 adds up the estimates for each completed item', () => {
+    assert.deepEqual(sumImpact(['T-shirt', 'Pants']), { waterLitres: 8710, co2Kg: 20.8, wasteKg: 0.8 });
+  });
+
+  it('#61 counts the same type once per item', () => {
+    assert.deepEqual(sumImpact(['Top', 'Top']), { waterLitres: 3260, co2Kg: 7.8, wasteKg: 0.3 });
+  });
+
+  it('#61 rounds away float noise', () => {
+    assert.equal(sumImpact(['Top', 'T-shirt']).wasteKg, 0.35);
+  });
+
+  it('#61 is zero with nothing completed and skips unsupported types', () => {
+    assert.deepEqual(sumImpact([]), { waterLitres: 0, co2Kg: 0, wasteKg: 0 });
+    assert.deepEqual(sumImpact(['Jacket', 'Skirt']), sumImpact(['Skirt']));
   });
 });
