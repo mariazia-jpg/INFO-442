@@ -7,11 +7,11 @@ import { hasSearchablePreferences, recommendProjects, summarizePreferences } fro
 import { yourItem } from '../lib/wording.js';
 import { loadPreferences } from '../services/preferences.js';
 import { loadProjects } from '../services/projects.js';
-import { getUpload } from '../services/upload.js';
+import { clearUpload, getUpload } from '../services/upload.js';
 
 /** Recommendations (R1–R18). */
 export default function Recommendations() {
-  const clothingType = getUpload().confirmedType; // RequireConfirmedType guarantees this
+  const clothingType = getUpload()?.confirmedType; // RequireConfirmedType guarantees this (until Try another item clears it)
   usePageTitle(`Ideas for ${yourItem(clothingType)}`);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -43,6 +43,13 @@ export default function Recommendations() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // #40: start over with a new photo. Clear this upload first so the Upload
+  // page opens empty and the old photo and type don't come back.
+  function tryAnotherItem() {
+    clearUpload();
+    navigate('/upload');
+  }
 
   // Preferences without a level or tools can't be searched; Preferences explains what's missing.
   if (state.status === 'needs-preferences') return <Navigate to="/preferences" replace />;
@@ -86,12 +93,20 @@ export default function Recommendations() {
             <h2>No projects match your preferences.</h2>
             <p className="lead">Try choosing another skill level or adding more tools.</p>
           </div>
-          <ActionBar>
+        </>
+      )}
+
+      {state.status !== 'loading' && (
+        <ActionBar>
+          {state.status === 'ready' && matches.length === 0 && (
             <button type="button" className="btn btn-primary" onClick={() => navigate('/preferences')}>
               Change Preferences
             </button>
-          </ActionBar>
-        </>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={tryAnotherItem}>
+            Try another item
+          </button>
+        </ActionBar>
       )}
     </>
   );
