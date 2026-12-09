@@ -40,7 +40,9 @@ describe('Mark as done (#61)', () => {
     await toTshirtIdeas(page);
     await openProject(page, 0);
     await markDone(page).click();
-    assert.match(await textOf(page.getByRole('status').filter({ hasText: 'finished' })), /You finished this project/);
+    const status = page.locator('.mark-done-status');
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    assert.match(await textOf(status), /You finished this project/);
     assert.ok(await markNotDone(page).isVisible());
     // Still done after a refresh.
     await page.reload();

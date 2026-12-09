@@ -20,7 +20,8 @@ export default function MarkDoneButton({ projectId }) {
 
   return (
     <div className="mark-done">
-      <p className="mark-done-status" role="status">
+      {/* aria-live, not role="status": the page's banner already uses that role. */}
+      <p className="mark-done-status" aria-live="polite">
         {completed && (
           <>
             <span aria-hidden="true">✓ </span>You finished this project. It counts toward your impact on your Profile.
