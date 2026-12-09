@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ActionBar, Alert, ProgressTracker, Spinner, StatusIcon, usePageTitle } from '../components/ui.jsx';
 import { MAX_UPLOAD_BYTES, SUPPORTED_FILE_LABEL } from '../lib/constants.js';
 import { isHeic, validatePhoto } from '../lib/validation.js';
 import { convertHeic, processPhoto } from '../services/imageProcessing.js';
 import { identifyClothing, preloadRecognizer } from '../services/recognition.js';
-import { saveUpload } from '../services/upload.js';
+import { clearUpload, getUpload, saveUpload } from '../services/upload.js';
+import { yourItem } from '../lib/wording.js';
 
 const ACCEPT = 'image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic';
 
@@ -33,6 +34,8 @@ export default function Upload() {
   const [previewBroken, setPreviewBroken] = useState(false);
   const [fileError, setFileError] = useState(null);
   const triedHeicPreview = useRef(false);
+  // #49: an item from earlier in this session that the user can go back to.
+  const [savedUpload, setSavedUpload] = useState(getUpload);
 
   usePageTitle(phase === 'failed' ? 'We couldn’t process your image' : phase === 'processing' ? 'Identifying your item' : 'Add your clothing item');
 
@@ -81,6 +84,11 @@ export default function Upload() {
       }
     }
     setPreviewBroken(true);
+  }
+
+  function startOver() {
+    clearUpload();
+    setSavedUpload(null);
   }
 
   function openPicker() {
@@ -160,6 +168,8 @@ export default function Upload() {
         </>
       )}
 
+      {!hasPhoto && savedUpload && <ResumeCard upload={savedUpload} onStartOver={startOver} />}
+
       {fileError && <Alert id="upload-error">{FILE_ERRORS[fileError]}</Alert>}
 
       {/* No `capture` attribute: phones offer both the camera and the photo library (U3). */}
@@ -207,6 +217,31 @@ export default function Upload() {
         </button>
       </ActionBar>
     </>
+  );
+}
+
+/**
+ * #49: leaving the flow (Home, the logo, Start Upcycling) used to look like it
+ * lost the item, because Upload always opened empty. The item is still saved
+ * for this tab, so offer to go back to it.
+ */
+function ResumeCard({ upload, onStartOver }) {
+  const type = upload.confirmedType || upload.detectedType;
+  const itemName = type ? `Your ${yourItem(type).slice('your '.length)}` : 'Your earlier photo';
+  const next = upload.confirmedType ? '/ideas' : '/identify';
+  const nextStep = upload.confirmedType ? 'see project ideas' : 'confirm the item type';
+  return (
+    <section className="card resume-card" aria-labelledby="resume-heading">
+      <img className="resume-thumb" src={upload.photo} alt="Your earlier clothing photo" />
+      <div className="resume-text">
+        <h2 id="resume-heading">Pick up where you left off</h2>
+        <p>{itemName} · Next: {nextStep}</p>
+        <div className="resume-actions">
+          <Link to={next} className="btn btn-secondary">Resume</Link>
+          <button type="button" className="text-link" onClick={onStartOver}>Start over</button>
+        </div>
+      </div>
+    </section>
   );
 }
 

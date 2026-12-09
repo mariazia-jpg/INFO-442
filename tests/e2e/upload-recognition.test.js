@@ -13,6 +13,7 @@ const alert = (page) => page.getByRole('alert');
 const preview = (page) => page.getByRole('img', { name: 'Preview of your clothing photo' });
 const currentStep = (page) => page.locator('.progress li[aria-current="step"]');
 const previewSrc = (page) => preview(page).getAttribute('src');
+const resumeCard = (page) => page.getByRole('region', { name: 'Pick up where you left off' });
 
 /** #16: with no photo selected, Continue shows `message` and stays on the empty Upload page. */
 async function expectContinueBlocked(page, message) {
@@ -215,6 +216,9 @@ describe('Clothing Recognition page', () => {
     assert.match(await textOf(page.getByRole('status')), /only T-shirts, tops, pants, and skirts/i);
     await page.getByRole('button', { name: 'Choose Another' }).click();
     await expectPath(page, '/upload');
+    // The unsupported item is forgotten, so Upload doesn't offer to resume it (#49).
+    assert.equal(await resumeCard(page).count(), 0);
+    assert.equal(await page.locator('.dropzone').count(), 1);
   });
 
   it('C8–C10 when nothing is identified: failure message, nothing selected, Confirm disabled until a choice', async () => {
@@ -256,5 +260,61 @@ describe('Clothing Recognition page', () => {
     await page.reload();
     await expectPath(page, '/identify');
     assert.equal(await page.getByLabel('Top', { exact: true }).isChecked(), true);
+  });
+});
+
+describe('Leaving and coming back to Upload (#49)', () => {
+  it('#49 leaving Recognition through Start Upcycling offers to resume; Resume shows the same result', async () => {
+    const page = await ctx.newPage();
+    await signUpAndOnboard(page);
+    await uploadAndIdentify(page, 'pants');
+    await page.getByRole('button', { name: /menu/i }).click();
+    await page.getByRole('link', { name: 'Start Upcycling' }).click();
+    await expectPath(page, '/upload');
+    assert.equal(await textOf(heading(page)), 'Add your clothing item');
+    assert.match(await textOf(resumeCard(page)), /Your pants · Next: confirm the item type/);
+    assert.ok(await resumeCard(page).getByRole('img', { name: 'Your earlier clothing photo' }).isVisible());
+    // The empty upload area is still there for a new photo.
+    assert.equal(await page.locator('.dropzone').count(), 1);
+    await resumeCard(page).getByRole('link', { name: 'Resume' }).click();
+    await expectPath(page, '/identify');
+    assert.equal(await page.getByLabel('Pants', { exact: true }).isChecked(), true);
+  });
+
+  it('#49 leaving through Home after confirming resumes to the project ideas', async () => {
+    const page = await ctx.newPage();
+    await reachPreferences(page, { name: 'tshirt' });
+    await page.getByRole('link', { name: /ReWear/ }).first().click();
+    await expectPath(page, '/');
+    await page.go('/upload');
+    assert.match(await textOf(resumeCard(page)), /Your T-shirt · Next: see project ideas/);
+    await resumeCard(page).getByRole('link', { name: 'Resume' }).click();
+    await expectPath(page, '/ideas');
+  });
+
+  it('#49 Start over forgets the earlier item', async () => {
+    const page = await ctx.newPage();
+    await signUpAndOnboard(page);
+    await uploadAndIdentify(page, 'skirt');
+    await page.go('/upload');
+    await resumeCard(page).getByRole('button', { name: 'Start over' }).click();
+    assert.equal(await resumeCard(page).count(), 0);
+    await page.go('/identify');
+    await expectPath(page, '/upload');
+  });
+
+  it('#49 the resume card is not shown before anything is uploaded, or while a new photo is previewed', async () => {
+    const page = await ctx.newPage();
+    await signUpAndOnboard(page);
+    assert.equal(await resumeCard(page).count(), 0);
+    await uploadAndIdentify(page, 'top');
+    await page.go('/upload');
+    await choosePhoto(page, photo('skirt'));
+    await preview(page).waitFor();
+    assert.equal(await resumeCard(page).count(), 0);
+    // Continuing with the new photo replaces the earlier item.
+    await continueButton(page).click();
+    await expectPath(page, '/identify');
+    assert.equal(await page.getByLabel('Skirt', { exact: true }).isChecked(), true);
   });
 });
