@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ActionBar, Alert, ProgressTracker, Spinner, usePageTitle } from '../components/ui.jsx';
+import ImpactCard from '../components/ImpactCard.jsx';
 import { assetUrl, findProject } from '../services/projects.js';
 
 /** Tutorial Details (T1–T12). */
@@ -90,6 +91,7 @@ export default function TutorialDetails() {
         </ul>
       </section>
       {available && project.tutorialSource && <p className="muted small">Tutorial by {project.tutorialSource}</p>}
+      <ImpactCard clothingType={project.clothingType} />
 
       <ActionBar>
         {available ? (
