@@ -1,14 +1,13 @@
 // Saved style profile for a user (the "User Preferences" table in the data model):
-// styles, colors, project types, experience level, date updated.
+// what to make, size, experience level, date updated.
 // Tool selections live separately as User Tools rows (userId, toolId).
 
 import { toolIdsFromNames, toolNamesFromIds } from '../data/tools.js';
 import { KEYS, readJson, readJsonSafe, remove, writeJson } from './storage.js';
 
 export const EMPTY_PREFERENCES = {
-  styles: [],
-  colors: [],
-  projectTypes: [],
+  makes: [], // Q1: what the user wants to make (MAKE_OPTIONS).
+  size: null, // Q2: usual clothing size (SIZES).
   experienceLevel: null,
   tools: [], // Display names returned to the existing preference screens.
   toolIds: [],

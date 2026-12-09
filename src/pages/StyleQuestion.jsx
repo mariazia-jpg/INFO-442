@@ -2,35 +2,26 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ActionBar, Alert, usePageTitle } from '../components/ui.jsx';
-import { COLORS, EXPERIENCE_LEVELS, PROJECT_TYPES, STYLES, TOOLS } from '../lib/constants.js';
+import { EXPERIENCE_LEVELS, MAKE_OPTIONS, SIZES, TOOLS } from '../lib/constants.js';
 import { loadPreferencesOrEmpty, savePreferences } from '../services/preferences.js';
-import { assetUrl } from '../services/projects.js';
 
-// Q6–Q11: the five questions and their options.
+// Q6–Q11: the four questions and their options.
 const QUESTIONS = [
   {
-    field: 'styles',
-    title: 'Which styles feel like you?',
-    hint: 'Choose as many as you like.',
-    multiple: true,
-    layout: 'cards',
-    options: STYLES.map((style) => ({ value: style.name, image: style.image })),
-  },
-  {
-    field: 'colors',
-    title: 'What colors do you wear most?',
-    hint: 'Select all your go-to shades.',
-    multiple: true,
-    layout: 'swatches',
-    options: COLORS.map((color) => ({ value: color.name, swatch: color.swatch })),
-  },
-  {
-    field: 'projectTypes',
-    title: 'What would you like to make?',
-    hint: 'Pick any projects that interest you.',
+    field: 'makes',
+    title: 'What do you want to make?',
+    hint: 'Pick any that interest you. We’ll show these projects first.',
     multiple: true,
     layout: 'grid',
-    options: PROJECT_TYPES.map((value) => ({ value })),
+    options: MAKE_OPTIONS.map((value) => ({ value })),
+  },
+  {
+    field: 'size',
+    title: 'What size do you usually wear?',
+    hint: 'Choose the size that fits you best.',
+    multiple: false,
+    layout: 'pills',
+    options: SIZES.map((value) => ({ value })),
   },
   {
     field: 'experienceLevel',
@@ -95,7 +86,7 @@ export default function StyleQuestion({ step }) {
   function toggle(value) {
     setSelectionChanged(true);
     if (!question.multiple) {
-      setSelected([value]); // Q14: one experience level at a time
+      setSelected([value]); // Q14: one size or experience level at a time
       return;
     }
     setSelected((current) =>
@@ -148,7 +139,7 @@ export default function StyleQuestion({ step }) {
       if (location.state?.fromQuestion === step - 1) {
         navigate(-1); // reached by Next or Skip: step back through history
       } else {
-        // Opened partway through (Edit on Preferences starts at Question 4):
+        // Opened partway through (for example a typed /questions/3 URL):
         // swap this entry for the previous question, so Question 1's Back
         // still leads to the page before the questions.
         navigate(`/questions/${step - 1}${query}`, { replace: true, state: { directEntry } });
@@ -196,8 +187,6 @@ export default function StyleQuestion({ step }) {
                 disabled={!loaded || busy}
                 onChange={() => toggle(option.value)}
               />
-              {option.image && <img src={assetUrl(option.image)} alt={`${option.value} style example`} width="160" height="120" />}
-              {option.swatch && <span className={`swatch ${option.swatch}`} aria-hidden="true" />}
               <span className="option-label">{option.value}</span>
             </label>
           );

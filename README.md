@@ -59,7 +59,6 @@ The first time you run the browser tests, install Chromium for Playwright:
 public/
   data/projects.json      Upcycling projects (edit this to add or change projects)
   images/projects/        Project illustrations (original SVGs)
-  images/styles/          Style-question images
 src/
   main.jsx, App.jsx       Entry point and routes
   components/             Layout, NavBar, route guards, shared UI (ActionBar, ProgressTracker, Alert)
@@ -76,7 +75,7 @@ tests/
 | --- | --- | --- |
 | `/` | Home | — |
 | `/signup`, `/login` | Sign Up, Log In | — |
-| `/questions/1` … `/questions/5` | Style Questions (`?edit=1` when opened from Preferences) | account |
+| `/questions/1` … `/questions/4` | Profile questions: what to make, size, experience, tools (`?edit=1` when opened from Preferences) | account |
 | `/profile-complete` | Profile Complete | account |
 | `/upload` | Clothing Upload (+ loading and processing-error states) | account |
 | `/identify` | Clothing Recognition | account, photo this session |
@@ -135,7 +134,8 @@ checking the external sites manually.
 
 **Filtering rules (`src/lib/recommend.js`).** R4 uses the confirmed clothing type
 only. R5 shows difficulty at or below the user's level. R6 compares shared tool IDs and requires every tool the
-project needs to be one the user selected. Results are ordered easiest first.
+project needs to be one the user selected. Projects that make something the user picked
+on Question 1 (`makes` in `projects.json`) come first; within that, results are ordered easiest first.
 
 ## Deployment
 
@@ -156,7 +156,7 @@ after the requirements they check:
 | --- | --- | --- |
 | Navigation bar, Home, page not found | N1–N10, H1–H5, E1–E2 | `nav-home.test.js` |
 | Sign Up, Log In, access control | S1–S12, L1–L8, A1–A3 | `accounts.test.js` |
-| Style questions, Profile Complete | Q1–Q21, PC1–PC5 | `questions.test.js` |
+| Profile questions, Profile Complete | Q1–Q21, PC1–PC5 | `questions.test.js` |
 | Progress tracker, Upload, Recognition | PT1–PT5, U1–U22, C1–C11 | `upload-recognition.test.js` |
 | Preferences, Recommendations, Tutorial Details | P1–P9, R1–R18, T1–T12 | `preferences-ideas.test.js` |
 | Full workflow | Home → tutorial | `flow.test.js` |
@@ -181,11 +181,11 @@ Still to check by hand on the deployed site, with the tools the requirements nam
   elements (`<header>`, `<nav>`, `<main>`), and ordered lists for the "How it works"
   steps and the progress tracker. Every page sets its own browser tab title
   (`usePageTitle` in `src/components/ui.jsx`).
-- **Text alternatives.** Project and style images have descriptive `alt` text.
+- **Text alternatives.** Project images have descriptive `alt` text.
   Decorative icons use `aria-hidden="true"`, and loading spinners have an accessible
   label. Each View Project link includes the project title in its accessible name,
   so a screen reader says "View Project: No-Sew T-Shirt Tote", not just "View Project".
-- **Forms.** Every input has a `<label>`. The style questions use native radio buttons
+- **Forms.** Every input has a `<label>`. The profile questions use native radio buttons
   and checkboxes inside a `<fieldset>` named by the question. Sign Up and Log In mark
   invalid fields with `aria-invalid` and connect them to the error with
   `aria-describedby`. They also set `autocomplete` so password managers work.
@@ -231,7 +231,7 @@ Still to check by hand on the deployed site, with the tools the requirements nam
 
 - **Mobile first.** The viewport meta tag is set, and the base styles are a single
   column for phones. One `min-width: 768px` media query widens the margins, enlarges
-  the headings, and puts the style-question cards in three columns.
+  the headings, and puts the profile-question options in three columns.
 - **Fluid content.** Images use `max-width: 100%`. Tags and tool lists wrap. Content
   is capped at a readable width on large screens.
 - **Thumb-friendly actions.** Each page's main button sits in an action bar pinned to

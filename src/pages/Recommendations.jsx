@@ -12,7 +12,7 @@ import { clearUpload, getUpload } from '../services/upload.js';
 
 function suggestionLabel(suggestion, currentLevel) {
   const changes = [];
-  if (suggestion.projectType) changes.push(`Choose ${suggestion.projectType}`);
+  if (suggestion.make) changes.push(`Choose ${suggestion.make}`);
   if (suggestion.additionalToolIds.length) {
     changes.push(`${changes.length ? 'add' : 'Add'} ${toolNamesFromIds(suggestion.additionalToolIds).join(', ')}`);
   }
@@ -70,7 +70,7 @@ export default function Recommendations() {
       const prefs = await savePreferences(user.id, {
         experienceLevel: suggestion.experienceLevel,
         tools: toolNamesFromIds(suggestion.toolIds),
-        ...(suggestion.projectType && { projectTypes: [suggestion.projectType] }),
+        ...(suggestion.make && { makes: [suggestion.make] }),
       });
       const matches = recommendProjects(state.projects, { ...prefs, clothingType, garmentKind, hasCompanionGarment });
       setState({ ...state, prefs, matches });
