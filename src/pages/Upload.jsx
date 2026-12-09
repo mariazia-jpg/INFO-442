@@ -194,6 +194,7 @@ export default function Upload() {
   }
 
   const hasPhoto = Boolean(file);
+  const hasSecondPreview = secondPhoto?.status === 'ready';
 
   return (
     <>
@@ -229,17 +230,51 @@ export default function Upload() {
       />
 
       {hasPhoto ? (
-        <div className="preview">
-          {previewBroken ? (
-            <div className="preview-placeholder">Preview not available for this photo</div>
-          ) : (
-            <img src={previewUrl} alt="Preview of your clothing photo" onError={handlePreviewError} />
-          )}
-          <div className="preview-actions">
-            <button type="button" className="text-link" onClick={openPicker}>Replace</button>
-            <span aria-hidden="true" className="divider">|</span>
-            <button type="button" className="text-link" onClick={reset}>Remove</button>
+        <div className={hasSecondPreview ? 'upload-previews upload-previews-paired' : 'upload-previews'}>
+          <div className="preview">
+            {hasSecondPreview && <h2 className="upload-preview-label">First photo</h2>}
+            {previewBroken ? (
+              <div className="preview-placeholder">Preview not available for this photo</div>
+            ) : (
+              <img src={previewUrl} alt="Preview of your clothing photo" onError={handlePreviewError} />
+            )}
+            <div className="preview-actions">
+              <button type="button" className="text-link" onClick={openPicker}>Replace</button>
+              <span aria-hidden="true" className="divider">|</span>
+              <button type="button" className="text-link" onClick={reset}>Remove</button>
+            </div>
           </div>
+          <section className="second-upload" aria-label="Second garment photo">
+            <input
+              ref={secondInputRef}
+              id="second-photo-input"
+              className="visually-hidden"
+              type="file"
+              accept={ACCEPT}
+              tabIndex={-1}
+              aria-label="Second garment photo"
+              onChange={handleSecondPhoto}
+            />
+            {hasSecondPreview && (
+              <>
+                <h2 className="upload-preview-label">Second photo</h2>
+                <img className="second-photo-preview" src={secondPhoto.photo} alt="Preview of your second clothing photo" />
+              </>
+            )}
+            {secondPhoto?.status === 'loading' && <Spinner label="Preparing second photo" />}
+            {secondPhoto?.status === 'error' && <Alert>{secondPhoto.message}</Alert>}
+            <div className="preview-actions">
+              <button
+                type="button"
+                className={hasSecondPreview ? 'text-link' : 'btn btn-secondary'}
+                onClick={() => secondInputRef.current?.click()}
+              >
+                {secondPhoto ? 'Replace second photo' : 'Add a second garment photo'}
+              </button>
+              {hasSecondPreview && <span aria-hidden="true" className="divider">|</span>}
+              {secondPhoto && <button type="button" className="text-link" onClick={removeSecondPhoto}>Remove second photo</button>}
+            </div>
+          </section>
         </div>
       ) : (
         <>
@@ -253,32 +288,6 @@ export default function Upload() {
             <p>Use a plain background and avoid shadows.</p>
           </aside>
         </>
-      )}
-
-      {hasPhoto && (
-        <section className="second-upload" aria-label="Second garment photo">
-          <input
-            ref={secondInputRef}
-            id="second-photo-input"
-            className="visually-hidden"
-            type="file"
-            accept={ACCEPT}
-            tabIndex={-1}
-            aria-label="Second garment photo"
-            onChange={handleSecondPhoto}
-          />
-          {secondPhoto?.status === 'ready' && (
-            <img className="photo-small" src={secondPhoto.photo} alt="Preview of your second clothing photo" />
-          )}
-          {secondPhoto?.status === 'loading' && <Spinner label="Preparing second photo" />}
-          {secondPhoto?.status === 'error' && <Alert>{secondPhoto.message}</Alert>}
-          <div className="preview-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => secondInputRef.current?.click()}>
-              {secondPhoto ? 'Replace second photo' : 'Add a second garment photo'}
-            </button>
-            {secondPhoto && <button type="button" className="text-link" onClick={removeSecondPhoto}>Remove second photo</button>}
-          </div>
-        </section>
       )}
 
       <ActionBar>

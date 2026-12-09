@@ -365,8 +365,59 @@ a {
 
 /* ---------- Home (H1–H5) ---------- */
 
+.page[data-path="/"] {
+  max-width: none;
+  padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+}
+
+.home-intro {
+  --home-photo-height: 75vw;
+  --home-photo-shade: color-mix(in srgb, var(--ink) 91%, transparent);
+  position: relative;
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+.home-hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.home-intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    transparent calc(var(--home-photo-height) * 0.34),
+    color-mix(in srgb, var(--ink) 52%, transparent) calc(var(--home-photo-height) * 0.60),
+    var(--home-photo-shade) calc(var(--home-photo-height) - 32px),
+    var(--ink) var(--home-photo-height)
+  );
+}
+
+.home-intro-copy {
+  position: relative;
+  z-index: 1;
+  padding: calc(var(--home-photo-height) - 32px) var(--gutter) 24px;
+}
+
+.home-intro :is(.eyebrow, .display, .lead) {
+  color: inherit;
+}
+
+.home-intro .display {
+  font-size: clamp(1.875rem, 8vw, 2.5rem);
+  text-wrap: balance;
+}
+
 .how-it-works {
-  margin-top: 32px;
+  width: calc(min(100%, var(--wide-width)) - 2 * var(--gutter));
+  margin: 32px auto 0;
   border-top: 1px solid var(--line);
   padding-top: 20px;
 }
@@ -832,7 +883,8 @@ a {
 }
 
 .preview img,
-.preview-placeholder {
+.preview-placeholder,
+.second-photo-preview {
   width: 100%;
   max-height: 420px;
   aspect-ratio: 4 / 5;
@@ -853,10 +905,32 @@ a {
 
 .preview-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   margin-top: 8px;
+}
+
+.upload-previews-paired {
+  display: grid;
+  gap: 20px;
+  margin: 16px 0;
+}
+
+.upload-previews-paired > .preview,
+.upload-previews-paired > .second-upload {
+  min-width: 0;
+  margin: 0;
+}
+
+.upload-previews-paired :is(.preview img, .preview-placeholder, .second-photo-preview) {
+  aspect-ratio: 4 / 3;
+}
+
+.upload-preview-label {
+  margin-bottom: 8px;
+  font-size: 1rem;
 }
 
 .divider {
@@ -1337,12 +1411,16 @@ a {
     max-width: var(--content-width, var(--page-width));
   }
 
-  .page:has(.options) {
+  .page:has(.options),
+  .page:has(.upload-previews-paired) {
     --content-width: var(--medium-width);
   }
 
-  .page:has(.project-list),
-  .page:has(.how-it-works) {
+  .upload-previews-paired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page:has(.project-list) {
     --content-width: var(--wide-width);
   }
 
@@ -1360,28 +1438,94 @@ a {
     align-items: stretch;
   }
 
-  .project-card {
+  .project-list:has(> .project-card:only-child) {
+    max-width: var(--medium-width);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-list > .project-card:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .project-list > .project-card:only-child img {
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .page[data-path="/"] {
+    padding-bottom: clamp(32px, 5vw, 64px);
+  }
+
+  .home-intro {
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
+    min-height: clamp(490px, 80svh, 760px);
+  }
+
+  .home-hero-photo {
+    height: 100%;
+    object-position: center 12%;
+  }
+
+  .home-intro::after {
+    background:
+      linear-gradient(to bottom,
+        transparent 18%,
+        color-mix(in srgb, var(--ink) 54%, transparent) 49%,
+        var(--home-photo-shade)
+      ),
+      linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 80%);
+  }
+
+  .home-intro-copy {
+    width: min(100%, var(--wide-width));
+    margin-inline: auto;
+    padding: clamp(32px, 5vw, 64px) var(--gutter);
+  }
+
+  .home-intro .display {
+    max-width: 780px;
+    font-size: clamp(2.75rem, 4.5vw, 4.25rem);
+  }
+
+  .home-intro .lead {
+    max-width: 56ch;
+    font-size: clamp(1rem, 1.2vw, 1.125rem);
+  }
+
+  .home-intro .action-bar {
+    position: static;
+    margin-top: 20px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .home-intro .action-bar-inner {
+    display: block;
+    max-width: none;
+  }
+
+  .home-intro .btn {
+    width: auto;
+    min-width: 160px;
+    background: var(--canvas);
+    color: var(--ink);
+    border-color: var(--canvas);
   }
 
   .how-it-works .steps {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
   }
 
   .how-it-works .steps li {
-    flex-direction: column;
-    padding: 20px;
+    align-items: center;
+    padding: 16px 20px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
-  }
-
-  .page:has(.how-it-works) .display,
-  .page:has(.how-it-works) .lead {
-    max-width: 720px;
   }
 
   /* Two buttons sit side by side instead of stacking, so the bar covers less of the page. */
