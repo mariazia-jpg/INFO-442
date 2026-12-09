@@ -118,6 +118,40 @@ describe('preference helpers', () => {
 describe('public/data/projects.json', () => {
   const projects = projectsWithTools(data);
 
+  it('filters a confirmed hoodie by project type, companion garment, and skill and tools', () => {
+    const preferences = {
+      clothingType: 'Top', garmentKind: 'hoodie', projectTypes: ['Tops'],
+      experienceLevel: 'Intermediate', toolIds: ALL_TOOLS,
+    };
+    assert.deepEqual(ids(recommendProjects(projects, preferences)), ['sleeveless-warmup-hoodie']);
+    assert.deepEqual(ids(recommendProjects(projects, { ...preferences, hasCompanionGarment: true })), ['flannel-hoodie']);
+    assert.deepEqual(ids(recommendProjects(projects, {
+      ...preferences, experienceLevel: 'Beginner', hasCompanionGarment: true,
+    })), []);
+    assert.deepEqual(ids(recommendProjects(projects, {
+      ...preferences, toolIds: ['scissors'], hasCompanionGarment: true,
+    })), []);
+    const flannelPreferences = { ...preferences, garmentKind: 'flannel' };
+    assert.deepEqual(ids(recommendProjects(projects, flannelPreferences)), [
+      'cold-shoulder-crop', 'cropped-high-low-button-down',
+    ]);
+    assert.deepEqual(ids(recommendProjects(projects, { ...flannelPreferences, hasCompanionGarment: true })), ['flannel-hoodie']);
+    const withAnyTop = ids(recommendProjects(projects, { ...preferences, garmentKind: '' }));
+    assert.ok(withAnyTop.includes('shirt-scrap-scrunchie'));
+    assert.ok(!withAnyTop.includes('flannel-hoodie'));
+  });
+
+  it('#50 suggests an eligible project type when the selected type has no hoodie projects', () => {
+    const preferences = {
+      clothingType: 'Top', garmentKind: 'hoodie', projectTypes: ['Bags'],
+      experienceLevel: 'Intermediate', toolIds: ALL_TOOLS, hasCompanionGarment: true,
+    };
+    assert.deepEqual(recommendProjects(projects, preferences), []);
+    const suggestions = suggestPreferenceChanges(projects, preferences);
+    assert.deepEqual(suggestions.map(({ projectType, count }) => [projectType, count]), [['Tops', 1]]);
+    assert.deepEqual(preferences.projectTypes, ['Bags']);
+  });
+
   it('has unique ids and every required field', () => {
     assert.equal(new Set(projects.map((x) => x.id)).size, projects.length);
     for (const project of projects) {

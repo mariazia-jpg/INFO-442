@@ -4,6 +4,7 @@
 // The only answers Gemini is allowed to give (structured output enum).
 // "unknown" means the photo isn't one of the four supported garments.
 export const RECOGNITION_CATEGORIES = ['tshirt', 'top', 'pants', 'skirt', 'unknown'];
+export const TOP_GARMENT_KINDS = ['hoodie', 'flannel'];
 
 const CATEGORY_TO_CLOTHING_TYPE = {
   tshirt: 'T-shirt',
@@ -13,7 +14,7 @@ const CATEGORY_TO_CLOTHING_TYPE = {
 };
 
 /**
- * Turns Gemini's JSON reply into { category }. Throws when the reply isn't the
+ * Turns Gemini's JSON reply into a category and, when available, a top subtype. Throws when the reply isn't the
  * shape we asked for, so a malformed reply is handled like any other failure (Issue 4).
  */
 export function parseRecognitionReply(replyText) {
@@ -26,7 +27,12 @@ export function parseRecognitionReply(replyText) {
   if (!reply || !RECOGNITION_CATEGORIES.includes(reply.category)) {
     throw new Error('Recognition reply has no valid category');
   }
-  return { category: reply.category };
+  return {
+    category: reply.category,
+    ...(reply.category === 'top' && TOP_GARMENT_KINDS.includes(reply.garmentKind)
+      ? { garmentKind: reply.garmentKind }
+      : {}),
+  };
 }
 
 /** 'tshirt' → 'T-shirt'. Returns null for 'unknown' or anything unexpected. */
@@ -54,9 +60,9 @@ export function base64FromDataUrl(dataUrl) {
  *
  * @param {() => Promise<{category: string}>} recognize
  * @param {number} timeoutMs keeps Continue → Recognition page under 10 s (NF-P3)
- * @returns {Promise<'T-shirt'|'Top'|'Pants'|'Skirt'|null>}
+ * @returns {Promise<{clothingType: string, garmentKind: string} | null>}
  */
-export async function resolveClothingType(recognize, timeoutMs) {
+export async function resolveGarment(recognize, timeoutMs) {
   let timer;
   const timeout = new Promise((resolve, reject) => {
     timer = setTimeout(() => {
@@ -65,11 +71,21 @@ export async function resolveClothingType(recognize, timeoutMs) {
   });
   try {
     const result = await Promise.race([recognize(), timeout]);
-    if (!result || !RECOGNITION_CATEGORIES.includes(result.category)) return null;
-    return clothingTypeFromCategory(result.category);
+    const clothingType = result && RECOGNITION_CATEGORIES.includes(result.category)
+      ? clothingTypeFromCategory(result.category) : null;
+    if (!clothingType) return null;
+    return {
+      clothingType,
+      garmentKind: clothingType === 'Top' && TOP_GARMENT_KINDS.includes(result.garmentKind)
+        ? result.garmentKind : '',
+    };
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function resolveClothingType(recognize, timeoutMs) {
+  return (await resolveGarment(recognize, timeoutMs))?.clothingType ?? null;
 }

@@ -17,7 +17,7 @@ const FIELD_FOR = {
 /** L1–L8 */
 export default function LogIn() {
   usePageTitle('Log in');
-  const { logIn } = useAuth();
+  const { user, logIn, logOut } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,6 +35,33 @@ export default function LogIn() {
       setError(problem.code || 'unknown');
       setBusy(false);
     }
+  }
+
+  async function handleCreateAnotherAccount() {
+    setBusy(true);
+    try {
+      await logOut();
+      navigate('/signup', { replace: true });
+    } catch {
+      setError('unknown');
+      setBusy(false);
+    }
+  }
+
+  if (user) {
+    return (
+      <>
+        <h1>You&rsquo;re already signed in</h1>
+        <p className="lead">Continue with this account or sign out to make a new one.</p>
+        {error && <Alert id="login-error">We couldn&rsquo;t sign you out. Try again.</Alert>}
+        <ActionBar>
+          <Link to="/upload" className="btn btn-primary">Continue to Upload</Link>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleCreateAnotherAccount}>
+            Log out and create an account
+          </button>
+        </ActionBar>
+      </>
+    );
   }
 
   const invalid = FIELD_FOR[error];

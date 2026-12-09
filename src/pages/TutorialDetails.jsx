@@ -64,8 +64,9 @@ export default function TutorialDetails() {
     );
   }
 
-  const adjustableSpec = getProjectSpec(project.id);
+  const adjustableSpec = getProjectSpec(project);
   const available = project.tutorialAvailable !== false && Boolean(project.tutorialUrl);
+  const hasDesignOptions = Boolean(project.designOptions?.length);
 
   return (
     <>
@@ -83,7 +84,15 @@ export default function TutorialDetails() {
       )}
       <p className="eyebrow">{project.projectType}</p>
       <h1>{project.title}</h1>
-      {adjustableSpec && <ProjectSpec key={project.id} projectId={project.id} title={project.title} spec={adjustableSpec} />}
+      {adjustableSpec && (
+        <ProjectSpec
+          key={project.id}
+          projectId={project.id}
+          title={project.title}
+          spec={adjustableSpec}
+          tutorialUrl={available && hasDesignOptions ? project.tutorialUrl : undefined}
+        />
+      )}
       <ul className="tags" aria-label="Difficulty and time">
         <li>{project.difficulty}</li>
         <li>{project.estimatedTime}</li>
@@ -114,15 +123,18 @@ export default function TutorialDetails() {
           </dl>
         </section>
       )}
-      {available && project.tutorialSource && <p className="muted small">Tutorial by {project.tutorialSource}</p>}
+      {available && project.tutorialSource && !hasDesignOptions && (
+        <p className="muted small">Tutorial by {project.tutorialSource}</p>
+      )}
 
       <ActionBar>
-        {available ? (
+        {available && !hasDesignOptions && (
           <a className="btn btn-primary" href={project.tutorialUrl} target="_blank" rel="noopener noreferrer">
             Open Tutorial <span aria-hidden="true">↗</span>
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
-        ) : (
+        )}
+        {!available && (
           <button type="button" className="btn btn-primary" disabled>
             Open Tutorial <span aria-hidden="true">↗</span>
           </button>

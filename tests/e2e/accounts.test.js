@@ -149,6 +149,22 @@ describe('Log In page', () => {
     await expectPath(page, '/signup');
   });
 
+  it('explains the existing session and allows switching to a new account from Log In', async () => {
+    const page = await ctx.newPage();
+    await signUp(page);
+    await page.go('/login');
+    assert.match(await textOf(heading(page)), /already signed in/i);
+    await page.getByRole('link', { name: 'Continue to Upload' }).click();
+    await expectPath(page, '/upload');
+
+    await page.go('/login');
+    await page.getByRole('button', { name: 'Log out and create an account' }).click();
+    await expectPath(page, '/signup');
+    await submitSignUp(page, uniqueEmail(), PASSWORD);
+    await expectPath(page, '/questions/1');
+    assert.equal(await accountCount(page), 2);
+  });
+
   it('L6 matching email and password show Clothing Upload', async () => {
     const page = await ctx.newPage();
     const { email, password } = await signUp(page);

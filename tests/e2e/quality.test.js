@@ -60,6 +60,73 @@ describe('Responsive layout (NF-A6)', () => {
   }
 });
 
+/** How many rows and columns the matching elements are laid out in. */
+async function gridShape(locator) {
+  const boxes = await locator.evaluateAll((elements) => {
+    return elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { top: Math.round(box.top), left: Math.round(box.left) };
+    });
+  });
+  return {
+    rows: new Set(boxes.map((box) => {
+      return box.top;
+    })).size,
+    columns: new Set(boxes.map((box) => {
+      return box.left;
+    })).size,
+  };
+}
+
+async function widthOf(locator) {
+  const box = await locator.boundingBox();
+  return box.width;
+}
+
+async function toIdeasAt(page) {
+  await reachPreferences(page, { answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expectPath(page, '/ideas');
+  await page.locator('.project-card').first().waitFor();
+}
+
+describe('Laptop and tablet layout (#46 / NF-A6)', () => {
+  it('#46 at 1440px the navigation bar is wide and Home shows the steps side by side', async () => {
+    const page = await ctx.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.go('/');
+    assert.ok(await widthOf(page.locator('.navbar-inner')) >= 1000, 'navigation bar should not be a phone-width column');
+    assert.deepEqual(await gridShape(page.locator('.steps li')), { rows: 1, columns: 3 });
+  });
+
+  it('#46 at 1440px project cards form a grid of three columns', async () => {
+    const page = await ctx.newPage({ viewport: { width: 1440, height: 900 } });
+    await toIdeasAt(page);
+    const shape = await gridShape(page.locator('.project-card'));
+    assert.equal(shape.columns, 3);
+    assert.ok(await widthOf(page.locator('main')) >= 1000);
+  });
+
+  it('#46 at 768px project cards form two columns', async () => {
+    const page = await ctx.newPage({ viewport: { width: 768, height: 900 } });
+    await toIdeasAt(page);
+    assert.equal((await gridShape(page.locator('.project-card'))).columns, 2);
+  });
+
+  it('#46 forms keep a readable width on a laptop', async () => {
+    const page = await ctx.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.go('/login');
+    assert.ok(await widthOf(page.locator('main')) <= 600, 'Log In should stay a narrow column');
+  });
+
+  it('#46 phones keep the single-column layout', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await page.go('/');
+    assert.equal((await gridShape(page.locator('.steps li'))).columns, 1);
+    await toIdeasAt(page);
+    assert.equal((await gridShape(page.locator('.project-card'))).columns, 1);
+  });
+});
+
 describe('Text alternatives (NF-A4)', () => {
   it('every image has alt text', async () => {
     const page = await ctx.newPage();

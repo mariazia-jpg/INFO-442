@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { renderFlannelHoodieSketch } from './flannelHoodieSketch.js';
 
 const SPECS = {
   'classic-cut-offs': {
@@ -59,11 +60,13 @@ const SPECS = {
   },
 };
 
-export function getProjectSpec(projectId) {
-  return SPECS[projectId];
+export function getProjectSpec(project) {
+  if (project.designOptions?.length) return { label: 'Design', options: project.designOptions };
+  return SPECS[project.id];
 }
 
-function renderSketch(projectId, size) {
+function renderSketch(projectId, { id, size }) {
+  if (projectId === 'flannel-hoodie') return renderFlannelHoodieSketch(id);
   const canvas = document.createElement('canvas');
   canvas.width = 600;
   canvas.height = 360;
@@ -160,12 +163,11 @@ function renderSketch(projectId, size) {
 }
 
 export function ProjectSketch({ projectId, title, option, className, loading }) {
-  const { size, name } = option;
-  const src = useMemo(() => renderSketch(projectId, size), [projectId, size]);
-  return <img className={className} src={src} alt={`Technical sketch of ${title}, ${name}`} width="600" height="360" loading={loading} />;
+  const src = useMemo(() => renderSketch(projectId, option), [projectId, option]);
+  return <img className={className} src={src} alt={`Technical sketch of ${title}, ${option.name}`} width="600" height="360" loading={loading} />;
 }
 
-export default function ProjectSpec({ projectId, title, spec }) {
+export default function ProjectSpec({ projectId, title, spec, tutorialUrl }) {
   const [choice, setChoice] = useState(0);
   const option = spec.options[choice];
   return (
@@ -179,7 +181,23 @@ export default function ProjectSpec({ projectId, title, spec }) {
         <ProjectSketch projectId={projectId} title={title} option={option} className="hero-image" />
         <figcaption>Proportion sketch. Measure your garment before cutting.</figcaption>
       </figure>
-      <p className="project-spec-note" role="status">{option.note}</p>
+      {option.flannel ? (
+        <>
+          <dl aria-live="polite">
+            <div><dt>Flannel</dt><dd>{option.flannel}</dd></div>
+            <div><dt>Hoodie</dt><dd>{option.hoodie}</dd></div>
+          </dl>
+          {tutorialUrl && (
+            <>
+              <p className="small project-spec-tutorial-note">{option.tutorialNote}</p>
+              <a className="btn btn-secondary" href={option.tutorialUrl || tutorialUrl} target="_blank" rel="noopener noreferrer">
+                Open Tutorial <span aria-hidden="true">↗</span>
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </>
+          )}
+        </>
+      ) : <p className="project-spec-note" role="status">{option.note}</p>}
     </section>
   );
 }

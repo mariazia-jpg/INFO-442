@@ -3,7 +3,7 @@ import { ProjectSketch, getProjectSpec } from './ProjectSpec.jsx';
 import { assetUrl } from '../services/projects.js';
 
 export default function ProjectCard({ project }) {
-  const spec = getProjectSpec(project.id);
+  const spec = getProjectSpec(project);
   return (
     <li className="card project-card">
       <div className="project-card-media">
@@ -23,8 +23,8 @@ export default function ProjectCard({ project }) {
         </ul>
         {project.startingGarment && <p className="project-starting-item">Start with: {project.startingGarment}</p>}
         <p className="tools"><span className="muted">Tools:</span> {project.requiredTools.join(', ')}</p>
-        <Link to={`/ideas/${project.id}`} className="btn btn-secondary">
-          View Project<span className="visually-hidden">: {project.title}</span>
+        <Link to={`/ideas/${project.id}`} className="btn btn-secondary" aria-label={`View Project: ${project.title}`}>
+          View Project
         </Link>
       </div>
     </li>
