@@ -16,7 +16,9 @@
   --disabled-bg: #e8e8e8;
   --disabled-text: #595959;  /* 5.7:1 on --disabled-bg */
   --radius: 12px;
-  --page-width: 560px;
+  --page-width: 560px;       /* forms, text and the bottom action bar */
+  --medium-width: 760px;     /* question choices, Recognition, Tutorial Details on laptops */
+  --wide-width: 1120px;      /* navigation bar, Home and Ideas on tablets and laptops */
   --gutter: 20px;
   --action-bar-space: 176px;
 
@@ -972,5 +974,94 @@ a {
     width: 100%;
     margin: 0 0 20px;
     border-radius: var(--radius);
+  }
+
+  /*
+   * #46: on tablets and laptops the bar and pages stayed one 560px phone column.
+   * The navigation bar now spans the screen, and pages that show a set of
+   * choices or cards get wider so they can use more columns. Forms and long
+   * text keep the narrow width, which is easier to read.
+   */
+  .navbar-inner,
+  .site-menu ul {
+    max-width: var(--wide-width);
+  }
+
+  .page {
+    max-width: var(--content-width, var(--page-width));
+  }
+
+  .page:has(.options) {
+    --content-width: var(--medium-width);
+  }
+
+  .page:has(.project-list),
+  .page:has(.how-it-works) {
+    --content-width: var(--wide-width);
+  }
+
+  .options-swatches,
+  .options-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .options-pills {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .project-list {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    align-items: stretch;
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .how-it-works .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .how-it-works .steps li {
+    flex-direction: column;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .page:has(.how-it-works) .display,
+  .page:has(.how-it-works) .lead {
+    max-width: 720px;
+  }
+
+  /* Two buttons sit side by side instead of stacking, so the bar covers less of the page. */
+  .action-bar-inner {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .options-swatches,
+  .options-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Tutorial Details: a wider page so the illustration isn't a tall phone-shaped block. */
+  .page:has(.hero-image) {
+    --content-width: var(--medium-width);
+  }
+
+  .hero-image {
+    aspect-ratio: 16 / 9;
+  }
+
+  .photo-small {
+    width: 160px;
+    height: 160px;
   }
 }
