@@ -189,6 +189,32 @@ describe('Recommendations page', () => {
     assert.ok(after.length > before.length);
     assert.deepEqual([...after].sort(), expectedTitles('T-shirt', 'Advanced', ['Scissors', 'Sewing Machine']).sort());
   });
+
+  it('#40 Try another item shows an empty Upload page and forgets the old item', async () => {
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await cards(page).first().waitFor();
+    await page.getByRole('button', { name: 'Try another item' }).click();
+    await expectPath(page, '/upload');
+    assert.equal(await textOf(heading(page)), 'Add your clothing item');
+    assert.equal(await page.locator('.preview').count(), 0);
+    const stored = await page.evaluate(() => {
+      return sessionStorage.getItem('rewear:upload');
+    });
+    assert.equal(stored, null);
+    // The old item is gone, so the later steps send the user back to Upload.
+    await page.go('/ideas');
+    await expectPath(page, '/upload');
+  });
+
+  it('#40 Try another item is also offered when nothing matches', async () => {
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'skirt', answers: { 4: ['Advanced'], 5: ['Sewing Machine'] } });
+    await page.locator('.empty-state').waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Change Preferences' }).isVisible());
+    await page.getByRole('button', { name: 'Try another item' }).click();
+    await expectPath(page, '/upload');
+  });
 });
 
 describe('Tutorial Details page', () => {
