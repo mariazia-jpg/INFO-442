@@ -124,6 +124,58 @@ describe('Home page', () => {
     await page.getByRole('button', { name: 'Get Started' }).click();
     await expectPath(page, '/upload');
   });
+
+  it('#62 each step card has its own colour, not only black, white and grey', async () => {
+    const page = await ctx.newPage();
+    await page.go('/');
+    const backgrounds = await page.locator('.step-card').evaluateAll((elements) => {
+      return elements.map((element) => {
+        return getComputedStyle(element).backgroundColor;
+      });
+    });
+    assert.equal(backgrounds.length, 3);
+    backgrounds.forEach((background) => {
+      const [r, g, b] = background.match(/\d+/g).map(Number);
+      assert.ok(Math.max(r, g, b) - Math.min(r, g, b) > 8, `${background} should be a colour, not grey`);
+    });
+    assert.equal(new Set(backgrounds).size, 3);
+  });
+
+  it('#62 each step shows an icon and its step number; the icons are hidden from screen readers', async () => {
+    const page = await ctx.newPage();
+    await page.go('/');
+    const how = page.getByRole('region', { name: 'How it works' });
+    assert.equal(await how.locator('.step-icon svg').count(), 3);
+    assert.deepEqual(await how.locator('.step-label').allInnerTexts(), ['STEP 1', 'STEP 2', 'STEP 3']);
+    const visibleToScreenReaders = await how.locator('svg').evaluateAll((svgs) => {
+      return svgs.filter((svg) => {
+        return !svg.closest('[aria-hidden="true"]');
+      }).length;
+    });
+    assert.equal(visibleToScreenReaders, 0);
+  });
+
+  it('#62 Why upcycle shows the estimated savings for one T-shirt', async () => {
+    const page = await ctx.newPage();
+    await page.go('/');
+    const why = page.getByRole('region', { name: 'Why upcycle?' });
+    const text = await textOf(why);
+    assert.match(text, /estimated/);
+    assert.match(text, /Water 2,180 litres/);
+    assert.match(text, /CO₂ emissions 5\.2 kg/);
+    assert.match(text, /Textile waste kept out of landfill 0\.2 kg/);
+  });
+
+  for (const width of [360, 768, 1440]) {
+    it(`#62 the step cards and Why upcycle fit the screen at ${width}px`, async () => {
+      const page = await ctx.newPage({ viewport: { width, height: 900 } });
+      await page.go('/');
+      for (const selector of ['.how-it-works', '.why-upcycle']) {
+        const box = await page.locator(selector).boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, `${selector} fits at ${width}px`);
+      }
+    });
+  }
 });
 
 describe('General errors', () => {

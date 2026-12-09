@@ -30,6 +30,9 @@
   --wide-width: 1120px;      /* navigation bar, Home and Ideas on tablets and laptops */
   --gutter: 20px;
   --action-bar-space: 176px;
+  --tint-sage: #dfeadb;      /* step cards (#62); --text 11.9:1, --muted 5.7:1, --ink 7.4:1 */
+  --tint-clay: #f4e0d1;      /* --muted 5.5:1 */
+  --tint-sky: #dde8ee;       /* --muted 5.7:1 */
 
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -415,8 +418,12 @@ a {
   text-wrap: balance;
 }
 
-.how-it-works {
+.how-it-works,
+.why-upcycle {
   width: min(800px, calc(100% - 2 * var(--gutter)));
+}
+
+.how-it-works {
   margin: clamp(28px, 3.5vw, 48px) auto 0;
 }
 
@@ -433,14 +440,39 @@ a {
   gap: 12px;
 }
 
-.steps li {
+/* #62: each step is a tinted card with an icon. */
+.step-card {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: clamp(12px, 1.4vw, 16px) clamp(14px, 2vw, 20px);
-  border: 1px solid var(--impact-line);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--impact-bg);
+}
+
+.step-sage {
+  background: var(--tint-sage);
+}
+
+.step-clay {
+  background: var(--tint-clay);
+}
+
+.step-sky {
+  background: var(--tint-sky);
+}
+
+.step-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(44, 79, 54, 0.15);
 }
 
 .steps h3 {
@@ -453,18 +485,61 @@ a {
   font-size: 0.95rem;
 }
 
-.step-number {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--white);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.steps .step-label {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* #62: estimated savings for one T-shirt, the same figures as the impact card (#52). */
+.why-upcycle {
+  margin: 28px auto 0;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.why-upcycle h2 {
+  color: var(--bg);
+  font-size: 1.3rem;
+}
+
+.why-upcycle p {
+  margin: 0 0 12px;
+}
+
+.why-upcycle .muted {
+  color: var(--tint-sage);
+  margin: 0;
+}
+
+.why-stats {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.why-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(247, 241, 230, 0.12);
+}
+
+.why-stats dt {
   font-size: 0.9rem;
+}
+
+.why-stats dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--white);
 }
 
 /* ---------- Forms (Sign Up, Log In) ---------- */
@@ -1615,6 +1690,10 @@ a {
     background: var(--canvas);
     color: var(--ink);
     border-color: var(--canvas);
+  }
+
+  .why-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* Two buttons sit side by side instead of stacking, so the bar covers less of the page. */
