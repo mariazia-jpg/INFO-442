@@ -2,7 +2,7 @@
 // Firebase AI Logic calls Gemini from the browser without exposing an API key,
 // which a static GitHub Pages site has no other safe way to do.
 
-import { RECOGNITION_CATEGORIES, parseRecognitionReply } from '../lib/recognitionResult.js';
+import { RECOGNITION_CATEGORIES, TOP_GARMENT_KINDS, parseRecognitionReply } from '../lib/recognitionResult.js';
 import { FIREBASE_CONFIG, RECAPTCHA_SITE_KEY } from './firebaseConfig.js';
 
 // Flash-Lite answers a five-way classification in about a second, well inside
@@ -16,6 +16,7 @@ const PROMPT = [
   'tshirt (short-sleeved casual knit T-shirt), top (any other upper-body garment such as a blouse, tank top or sweater),',
   'pants (trousers, jeans, shorts or leggings), skirt.',
   'Answer unknown if it is not clothing, shows several items, or is none of these.',
+  'For a top, report garmentKind hoodie only when a hood is visible, or flannel only for a plaid flannel button-up. Use unknown for every other garment or when unsure.',
 ].join(' ');
 
 let modelPromise = null;
@@ -61,6 +62,7 @@ async function createModel() {
       responseSchema: Schema.object({
         properties: {
           category: Schema.enumString({ enum: RECOGNITION_CATEGORIES }),
+          garmentKind: Schema.enumString({ enum: [...TOP_GARMENT_KINDS, 'unknown'] }),
         },
       }),
     },
@@ -75,7 +77,7 @@ export function preloadGemini() {
 
 /**
  * @param {string} imageBase64 JPEG data without the data-URL prefix
- * @returns {Promise<{category: string}>} rejects on network/API errors or a malformed reply
+ * @returns {Promise<{category: string, garmentKind?: string}>} rejects on network/API errors or a malformed reply
  */
 export async function askGemini(imageBase64) {
   const model = await loadModel();

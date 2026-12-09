@@ -3,7 +3,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { projectsWithTools } from '../../src/lib/projectData.js';
-import { expectPath, expectUrl, heading, reachPreferences, setup, textOf } from './helpers.js';
+import { photo } from './fixtures.js';
+import { choosePhoto, expectPath, expectUrl, heading, reachPreferences, setup, signUpAndOnboard, textOf, uploadAndIdentify } from './helpers.js';
 
 const ctx = setup();
 const PROJECTS = projectsWithTools(JSON.parse(readFileSync(new URL('../../public/data/projects.json', import.meta.url))));
@@ -24,7 +25,8 @@ async function toIdeas(page, options) {
 
 function expectedTitles(type, level, tools) {
   return PROJECTS.filter(
-    (p) => p.clothingType === type && RANK[p.difficulty] <= RANK[level] && p.requiredTools.every((t) => tools.includes(t)),
+    (p) => !p.needsCompanionGarment && p.clothingType === type
+      && RANK[p.difficulty] <= RANK[level] && p.requiredTools.every((t) => tools.includes(t)),
   ).map((p) => p.title);
 }
 
@@ -232,9 +234,142 @@ describe('Recommendations page', () => {
     await page.reload();
     assert.deepEqual((await cardTitles(page)).sort(), titles);
   });
+
+  it('#50 suggests switching from Bags to Tops for a hoodie at 360px', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await toIdeas(page, { name: 'hoodie', answers: { 3: ['Bags'], 4: ['Beginner'], 5: ['Scissors'] } });
+    const status = page.getByRole('status').filter({ hasText: /No projects match/ });
+    assert.match(await textOf(status), /choose a suggested change/i);
+    assert.equal(await cards(page).count(), 0);
+    const suggestion = page.getByRole('button', { name: 'Choose Tops to see 1 project' });
+    await suggestion.press('Enter');
+    await cards(page).first().waitFor();
+    assert.deepEqual(await cardTitles(page), ['Sleeveless Warm-Up Hoodie']);
+    assert.equal(await textOf(page.getByRole('status')), '1 project found.');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+    await page.reload();
+    assert.deepEqual(await cardTitles(page), ['Sleeveless Warm-Up Hoodie']);
+  });
+
+  it('#40 Try another item shows an empty Upload page and forgets the old item', async () => {
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await cards(page).first().waitFor();
+    await page.getByRole('button', { name: 'Try another item' }).click();
+    await expectPath(page, '/upload');
+    assert.equal(await textOf(heading(page)), 'Add your clothing item');
+    assert.equal(await page.locator('.preview').count(), 0);
+    const stored = await page.evaluate(() => {
+      return sessionStorage.getItem('rewear:upload');
+    });
+    assert.equal(stored, null);
+    // The old item is gone, so the later steps send the user back to Upload.
+    await page.go('/ideas');
+    await expectPath(page, '/upload');
+  });
+
+  it('#40 Try another item is also offered when nothing matches', async () => {
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'skirt', answers: { 4: ['Advanced'], 5: ['Sewing Machine'] } });
+    await page.locator('.empty-state').waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Change Preferences' }).isVisible());
+    await page.getByRole('button', { name: 'Try another item' }).click();
+    await expectPath(page, '/upload');
+  });
 });
 
 describe('Tutorial Details page', () => {
+  it('matches both photos and shows the required Flannel Hoodie card fields and three design tutorials', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await signUpAndOnboard(page, { 3: ['Tops'], 4: ['Intermediate'], 5: ['Scissors', 'Needle and Thread', 'Sewing Machine'] });
+    await uploadAndIdentify(page, 'hoodie');
+    const garment = page.getByLabel('What kind of top did you upload?');
+    const confirmAndContinue = async () => {
+      await page.getByRole('button', { name: 'Confirm' }).click();
+      await expectPath(page, '/preferences');
+      await continueButton(page).click();
+      await expectPath(page, '/ideas');
+    };
+
+    assert.equal(await garment.inputValue(), 'hoodie');
+    await confirmAndContinue();
+    assert.deepEqual(await cardTitles(page), ['Sleeveless Warm-Up Hoodie']);
+
+    await page.go('/upload');
+    await choosePhoto(page, photo('flannel'));
+    await page.locator('#second-photo-input').setInputFiles(photo('hoodie'));
+    await page.getByRole('img', { name: 'Preview of your second clothing photo' }).waitFor();
+    await continueButton(page).click();
+    await expectPath(page, '/identify');
+    assert.equal(await garment.inputValue(), 'flannel');
+    assert.equal(await page.getByLabel('Second garment type').inputValue(), 'hoodie');
+    await confirmAndContinue();
+    const flannelLink = page.getByRole('link', { name: /View Project\s*:\s*Flannel Hoodie/ });
+    await flannelLink.waitFor();
+    assert.deepEqual(await cardTitles(page), ['Flannel Hoodie']);
+    const project = PROJECTS.find(({ id }) => id === 'flannel-hoodie');
+    const card = cards(page).filter({ has: flannelLink });
+    const cardImage = card.getByRole('img');
+    await cardImage.scrollIntoViewIfNeeded();
+    await cardImage.evaluate((img) => img.decode());
+    assert.ok((await cardImage.getAttribute('alt')).includes(project.title));
+    assert.ok(await card.getByText(project.description, { exact: true }).isVisible());
+    assert.deepEqual(await card.locator('.tags li').allInnerTexts(), [project.difficulty, project.estimatedTime]);
+    assert.equal(await textOf(card.locator('.tools')), `Tools: ${project.requiredTools.join(', ')}`);
+    assert.equal(await textOf(flannelLink), 'View Project');
+    await flannelLink.click();
+    await expectPath(page, '/ideas/flannel-hoodie');
+    assert.equal(await textOf(heading(page)), 'Flannel Hoodie');
+    const design = page.getByLabel('Design', { exact: true });
+    assert.deepEqual(await design.locator('option').allInnerTexts(), [
+      'Hooded Flannel Overshirt', 'Plaid-Panel Pullover', 'Asymmetric Plaid Zip-Up',
+    ]);
+    assert.equal(await design.inputValue(), '0');
+    const sketches = new Set();
+    for (const [label, url, note] of [
+      ['Hooded Flannel Overshirt', 'https://www.youtube.com/watch?v=G3IrgijWmbw&t=48s', /top button closes/],
+      ['Plaid-Panel Pullover', 'https://garbie.substack.com/p/how-to-make-a-hoodie-more-unique', /both hand openings free/],
+      ['Asymmetric Plaid Zip-Up', 'https://corianderquilts.com/thrifted-hoodie-applique-tutorial/', /opposite pocket face/],
+    ]) {
+      await design.selectOption({ label });
+      const spec = page.getByRole('region', { name: 'Customize the spec' });
+      const sketch = spec.getByRole('img', { name: `Technical sketch of Flannel Hoodie, ${label}` });
+      sketches.add(await sketch.getAttribute('src'));
+      assert.ok(await spec.getByText(note).isVisible());
+      const tutorial = page.getByRole('link', { name: /Open Tutorial/ });
+      assert.equal(await tutorial.getAttribute('href'), url);
+      assert.equal(await tutorial.getAttribute('target'), '_blank');
+      assert.match(await tutorial.getAttribute('rel'), /noopener/);
+    }
+    assert.equal(sketches.size, 3);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  });
+
+  it('opens the hoodie and scrunchie specs from Top recommendations and updates their sketches', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await toIdeas(page, { name: 'top', answers: { 5: ['Scissors', 'Needle and Thread'] } });
+
+    for (const [title, label, option] of [
+      ['Sleeveless Warm-Up Hoodie', 'Armhole fit', 'Roomier opening'],
+      ['Shirt-Scrap Scrunchie', 'Fabric fullness', 'Full'],
+    ]) {
+      const card = cards(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+      await card.getByRole('link', { name: /View Project/ }).click();
+      await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      const spec = page.getByRole('region', { name: 'Customize the spec' });
+      const sketch = spec.getByRole('img');
+      const initialSource = await sketch.getAttribute('src');
+      const initialNote = await textOf(spec.getByRole('status'));
+      await spec.getByLabel(label).selectOption({ label: option });
+      assert.match(await sketch.getAttribute('alt'), new RegExp(`, ${option}$`));
+      assert.notEqual(await sketch.getAttribute('src'), initialSource, `${title} sketch updates`);
+      assert.notEqual(await textOf(spec.getByRole('status')), initialNote, `${title} instructions update`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+      await page.getByRole('button', { name: 'Back to Ideas' }).click();
+      await expectPath(page, '/ideas');
+    }
+  });
+
   it('T1–T7 / #19 shows project information and materials; Open Tutorial opens a new tab', async () => {
     const page = await ctx.newPage();
     await toIdeas(page, { name: 'tshirt' });

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ActionBar, Alert, ProgressTracker, Spinner, StatusIcon, usePageTitle } from '../components/ui.jsx';
 import { MAX_UPLOAD_BYTES, SUPPORTED_FILE_LABEL } from '../lib/constants.js';
 import { isHeic, validatePhoto } from '../lib/validation.js';
 import { convertHeic, processPhoto } from '../services/imageProcessing.js';
-import { identifyClothing, preloadRecognizer } from '../services/recognition.js';
-import { saveUpload } from '../services/upload.js';
+import { identifyGarment, preloadRecognizer } from '../services/recognition.js';
+import { clearUpload, getUpload, saveUpload } from '../services/upload.js';
+import { yourItem } from '../lib/wording.js';
 
 const ACCEPT = 'image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic';
 
@@ -33,6 +34,11 @@ export default function Upload() {
   const [previewBroken, setPreviewBroken] = useState(false);
   const [fileError, setFileError] = useState(null);
   const triedHeicPreview = useRef(false);
+  const secondInputRef = useRef(null);
+  const secondRevision = useRef(0);
+  const [secondPhoto, setSecondPhoto] = useState(null);
+  // #49: an item from earlier in this session that the user can go back to.
+  const [savedUpload, setSavedUpload] = useState(getUpload);
 
   usePageTitle(phase === 'failed' ? 'We couldn’t process your image' : phase === 'processing' ? 'Identifying your item' : 'Add your clothing item');
 
@@ -45,6 +51,7 @@ export default function Upload() {
     setPreviewBroken(false);
     setFileError(null);
     setPhase('choose');
+    removeSecondPhoto();
   }
 
   function handleChange(event) {
@@ -83,9 +90,44 @@ export default function Upload() {
     setPreviewBroken(true);
   }
 
+  function startOver() {
+    clearUpload();
+    setSavedUpload(null);
+  }
+
   function openPicker() {
     inputRef.current?.click();
   }
+
+  function removeSecondPhoto() {
+    secondRevision.current += 1;
+    setSecondPhoto(null);
+  }
+
+  async function handleSecondPhoto(event) {
+    const chosen = event.target.files?.[0];
+    event.target.value = '';
+    if (!chosen) return;
+    const revision = ++secondRevision.current;
+    const problem = validatePhoto(chosen);
+    if (problem) {
+      setSecondPhoto({ status: 'error', message: FILE_ERRORS[problem] });
+      return;
+    }
+    setSecondPhoto({ status: 'loading' });
+    try {
+      const { photo } = await processPhoto(chosen);
+      if (revision === secondRevision.current) {
+        setSecondPhoto({ status: 'ready', photo, fileName: chosen.name });
+      }
+    } catch {
+      if (revision === secondRevision.current) {
+        setSecondPhoto({ status: 'error', message: 'We couldn’t process the second photo. Replace or remove it to continue.' });
+      }
+    }
+  }
+
+  const secondPhotoPending = Boolean(secondPhoto && secondPhoto.status !== 'ready');
 
   async function processAndIdentify() {
     // Continue stays enabled so pressing it with no photo can say why it
@@ -94,12 +136,22 @@ export default function Upload() {
       if (!fileError) setFileError('missing');
       return;
     }
+    if (secondPhotoPending) return;
     setPhase('processing');
     const started = Date.now();
     try {
       const { photo } = await processPhoto(file);
-      const detectedType = await identifyClothing({ photo, fileName: file.name });
-      saveUpload({ photo, fileName: file.name, detectedType });
+      const [primary, secondary] = await Promise.all([
+        identifyGarment({ photo, fileName: file.name }),
+        secondPhoto ? identifyGarment(secondPhoto) : null,
+      ]);
+      saveUpload({
+        photo,
+        fileName: file.name,
+        detectedType: primary?.clothingType,
+        detectedGarmentKind: primary?.garmentKind,
+        secondPhoto: secondPhoto && { photo: secondPhoto.photo, detectedGarmentKind: secondary?.garmentKind },
+      });
       const wait = MIN_LOADING_MS - (Date.now() - started);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       navigate('/identify');
@@ -160,6 +212,8 @@ export default function Upload() {
         </>
       )}
 
+      {!hasPhoto && savedUpload && <ResumeCard upload={savedUpload} onStartOver={startOver} />}
+
       {fileError && <Alert id="upload-error">{FILE_ERRORS[fileError]}</Alert>}
 
       {/* No `capture` attribute: phones offer both the camera and the photo library (U3). */}
@@ -201,12 +255,63 @@ export default function Upload() {
         </>
       )}
 
+      {hasPhoto && (
+        <section className="second-upload" aria-label="Second garment photo">
+          <input
+            ref={secondInputRef}
+            id="second-photo-input"
+            className="visually-hidden"
+            type="file"
+            accept={ACCEPT}
+            tabIndex={-1}
+            aria-label="Second garment photo"
+            onChange={handleSecondPhoto}
+          />
+          {secondPhoto?.status === 'ready' && (
+            <img className="photo-small" src={secondPhoto.photo} alt="Preview of your second clothing photo" />
+          )}
+          {secondPhoto?.status === 'loading' && <Spinner label="Preparing second photo" />}
+          {secondPhoto?.status === 'error' && <Alert>{secondPhoto.message}</Alert>}
+          <div className="preview-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => secondInputRef.current?.click()}>
+              {secondPhoto ? 'Replace second photo' : 'Add a second garment photo'}
+            </button>
+            {secondPhoto && <button type="button" className="text-link" onClick={removeSecondPhoto}>Remove second photo</button>}
+          </div>
+        </section>
+      )}
+
       <ActionBar>
         <button type="button" className="btn btn-primary" onClick={processAndIdentify}>
           Continue
         </button>
       </ActionBar>
     </>
+  );
+}
+
+/**
+ * #49: leaving the flow (Home, the logo, Start Upcycling) used to look like it
+ * lost the item, because Upload always opened empty. The item is still saved
+ * for this tab, so offer to go back to it.
+ */
+function ResumeCard({ upload, onStartOver }) {
+  const type = upload.confirmedType || upload.detectedType;
+  const itemName = type ? `Your ${yourItem(type).slice('your '.length)}` : 'Your earlier photo';
+  const next = upload.confirmedType ? '/ideas' : '/identify';
+  const nextStep = upload.confirmedType ? 'see project ideas' : 'confirm the item type';
+  return (
+    <section className="card resume-card" aria-labelledby="resume-heading">
+      <img className="resume-thumb" src={upload.photo} alt="Your earlier clothing photo" />
+      <div className="resume-text">
+        <h2 id="resume-heading">Pick up where you left off</h2>
+        <p>{itemName} · Next: {nextStep}</p>
+        <div className="resume-actions">
+          <Link to={next} className="btn btn-secondary">Resume</Link>
+          <button type="button" className="text-link" onClick={onStartOver}>Start over</button>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -1,13 +1,15 @@
-/* ReWear — mobile-first styles following the grayscale wireframes.
+/* ReWear — mobile-first styles with a forest and cream palette.
    Contrast: every text color below is at least 4.5:1 on its background (NF-A1).
    Every control is at least 24 × 24 CSS px (NF-A10); most are 44–48 px. */
 
 :root {
-  --ink: #111111;
-  --text: #1f1f1f;
-  --muted: #555555;          /* 7.4:1 on white */
-  --line: #d4d4d4;
-  --surface: #f4f4f2;
+  --ink: #173d33;
+  --text: #233832;
+  --muted: #4e6057;
+  --line: #d5e0d7;
+  --surface: #e8f0e8;
+  --canvas: #f8f6ed;
+  --peach: #f5e0cd;
   --white: #ffffff;
   --focus: #1d4ed8;
   --error-bg: #fdecec;
@@ -16,14 +18,16 @@
   --disabled-bg: #e8e8e8;
   --disabled-text: #595959;  /* 5.7:1 on --disabled-bg */
   --radius: 12px;
-  --page-width: 560px;
+  --page-width: 560px;       /* forms, text and the bottom action bar */
+  --medium-width: 760px;     /* question choices, Recognition, Tutorial Details on laptops */
+  --wide-width: 1120px;      /* navigation bar, Home and Ideas on tablets and laptops */
   --gutter: 20px;
   --action-bar-space: 176px;
 
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: var(--text);
-  background: var(--white);
+  background: var(--canvas);
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
@@ -37,7 +41,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--white);
+  background: var(--canvas);
   overflow-x: hidden;
 }
 
@@ -173,7 +177,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--white);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 
@@ -765,6 +769,54 @@ a {
   font-size: 0.95rem;
 }
 
+/* #49: return to an item from earlier in this session. */
+.resume-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px;
+  margin: 4px 0 16px;
+  background: var(--surface);
+}
+
+.resume-thumb {
+  flex: none;
+  width: 72px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-text h2 {
+  margin-bottom: 4px;
+}
+
+.resume-text p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.resume-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 18px;
+}
+
 .preview {
   margin: 8px 0 16px;
 }
@@ -884,31 +936,200 @@ a {
   font-size: 0.95rem;
 }
 
+/* The wider layout applies only to Recommendations. */
+.page[data-path="/ideas"] {
+  max-width: 1060px;
+}
+
+.ideas-heading {
+  padding: clamp(1.1rem, 3vw, 2.2rem);
+  margin-bottom: 1rem;
+  background: linear-gradient(115deg, var(--surface) 42%, var(--peach));
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+}
+
+.ideas-heading h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.2vw, 3.2rem);
+  letter-spacing: -0.05em;
+}
+
+.ideas-page .prefs-bar {
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+
 .project-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 16px;
+  gap: 1.1rem;
 }
 
 .project-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  background: var(--white);
+  border-radius: 1.15rem;
+  box-shadow: 0 8px 20px rgba(23, 61, 51, 0.07);
+}
+
+.project-card-media {
+  position: relative;
+  background: var(--canvas);
 }
 
 .project-card img {
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
 }
 
+.project-image-caption {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
 .project-card-body {
-  padding: 14px 16px 16px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1rem;
 }
 
 .project-card-body h2 {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
+}
+
+.project-card-body .tags li {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.project-card-body .btn {
+  margin-top: auto;
+}
+
+.project-starting-item {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tutorial-preview {
+  margin: 0 0 1.2rem;
+}
+
+.tutorial-preview .hero-image {
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius);
+}
+
+.tutorial-preview figcaption {
+  padding-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.design-spec {
+  margin: 1.3rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.design-spec figure {
+  margin: 0;
+}
+
+.design-spec figure img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.55rem;
+}
+
+.design-spec figcaption {
+  margin: 0.35rem 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.design-spec dl {
+  margin: 0;
+}
+
+.design-spec dl > div {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.design-spec dt {
+  font-weight: 700;
+}
+
+.design-spec dd {
+  margin: 0.15rem 0 0;
+}
+
+.project-spec-panel label,
+.top-refinement > label {
+  display: block;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.project-spec-panel select,
+.top-refinement select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0.3rem 0 1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #6a8378;
+  border-radius: 0.5rem;
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+}
+
+.top-refinement {
+  margin: 1rem 0;
+}
+
+.second-upload {
+  margin: 1.2rem 0;
+}
+
+.project-spec-tutorial-note {
+  margin-top: 0.5rem;
+}
+
+.project-spec-panel .hero-image {
+  margin: 0;
+  aspect-ratio: 5 / 3;
+  object-fit: contain;
+}
+
+.project-spec-note {
+  margin: 0;
+}
+
+@media (min-width: 720px) {
+  .project-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .tags {
@@ -984,5 +1205,94 @@ a {
     width: 100%;
     margin: 0 0 20px;
     border-radius: var(--radius);
+  }
+
+  /*
+   * #46: on tablets and laptops the bar and pages stayed one 560px phone column.
+   * The navigation bar now spans the screen, and pages that show a set of
+   * choices or cards get wider so they can use more columns. Forms and long
+   * text keep the narrow width, which is easier to read.
+   */
+  .navbar-inner,
+  .site-menu ul {
+    max-width: var(--wide-width);
+  }
+
+  .page {
+    max-width: var(--content-width, var(--page-width));
+  }
+
+  .page:has(.options) {
+    --content-width: var(--medium-width);
+  }
+
+  .page:has(.project-list),
+  .page:has(.how-it-works) {
+    --content-width: var(--wide-width);
+  }
+
+  .options-swatches,
+  .options-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .options-pills {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .project-list {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    align-items: stretch;
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .how-it-works .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .how-it-works .steps li {
+    flex-direction: column;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .page:has(.how-it-works) .display,
+  .page:has(.how-it-works) .lead {
+    max-width: 720px;
+  }
+
+  /* Two buttons sit side by side instead of stacking, so the bar covers less of the page. */
+  .action-bar-inner {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .options-swatches,
+  .options-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Tutorial Details: a wider page so the illustration isn't a tall phone-shaped block. */
+  .page:has(.hero-image) {
+    --content-width: var(--medium-width);
+  }
+
+  .hero-image {
+    aspect-ratio: 16 / 9;
+  }
+
+  .photo-small {
+    width: 160px;
+    height: 160px;
   }
 }
