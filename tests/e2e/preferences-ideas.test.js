@@ -189,9 +189,76 @@ describe('Recommendations page', () => {
     assert.ok(after.length > before.length);
     assert.deepEqual([...after].sort(), expectedTitles('T-shirt', 'Advanced', ['Scissors', 'Sewing Machine']).sort());
   });
+
+  it('#43 puts the selected project type first while keeping the other compatible ideas', async () => {
+    const page = await ctx.newPage();
+    const tools = ['Scissors', 'Needle and Thread', 'Sewing Machine'];
+    await toIdeas(page, { answers: { 3: ['Bags'], 4: ['Advanced'], 5: tools } });
+    const titles = await cardTitles(page);
+    assert.equal(titles[0], 'No-Sew T-Shirt Tote');
+    assert.deepEqual([...titles].sort(), expectedTitles('T-shirt', 'Advanced', tools).sort());
+  });
+
+  it('#45 / #50 saves cleared tools and applies a suggested change at 360px', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await toIdeas(page);
+    await page.getByRole('link', { name: 'Edit preferences' }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expectPath(page, '/questions/4');
+    await page.getByRole('link', { name: 'Skip', exact: true }).click();
+    await expectPath(page, '/questions/5');
+    await page.getByLabel('Scissors', { exact: true }).uncheck();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expectPath(page, '/preferences');
+    assert.equal(await textOf(page.locator('.prefs-summary')), 'Beginner · No tools');
+    await page.reload();
+    assert.equal(await textOf(page.locator('.prefs-summary')), 'Beginner · No tools');
+    await continueButton(page).click();
+    await expectPath(page, '/ideas');
+
+    const status = page.getByRole('status').filter({ hasText: /No projects match/ });
+    await status.waitFor();
+    assert.match(await textOf(status), /no tutorials for this item/i);
+    const suggestion = page.getByRole('button', { name: /^Add Scissors to see \d+ projects?$/ });
+    assert.ok(await suggestion.isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+    await suggestion.focus();
+    await page.keyboard.press('Enter');
+    await cards(page).first().waitFor();
+    assert.equal(await heading(page).evaluate((el) => el === document.activeElement), true);
+    const titles = await cardTitles(page);
+    assert.deepEqual(titles.sort(), expectedTitles('T-shirt', 'Beginner', ['Scissors']).sort());
+    assert.equal(await textOf(page.getByRole('status')), `${titles.length} projects found.`);
+    await page.reload();
+    assert.deepEqual((await cardTitles(page)).sort(), titles);
+  });
 });
 
 describe('Tutorial Details page', () => {
+  it('opens the hoodie and scrunchie specs from Top recommendations and updates their sketches', async () => {
+    const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
+    await toIdeas(page, { name: 'top', answers: { 5: ['Scissors', 'Needle and Thread'] } });
+
+    for (const [title, label, option] of [
+      ['Sleeveless Warm-Up Hoodie', 'Armhole fit', 'Roomier opening'],
+      ['Shirt-Scrap Scrunchie', 'Fabric fullness', 'Full'],
+    ]) {
+      await page.getByRole('link', { name: `View Project: ${title}` }).click();
+      await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      const spec = page.getByRole('region', { name: 'Customize the spec' });
+      const sketch = spec.getByRole('img');
+      const initialSource = await sketch.getAttribute('src');
+      const initialNote = await textOf(spec.getByRole('status'));
+      await spec.getByLabel(label).selectOption({ label: option });
+      assert.match(await sketch.getAttribute('alt'), new RegExp(`, ${option}$`));
+      assert.notEqual(await sketch.getAttribute('src'), initialSource, `${title} sketch updates`);
+      assert.notEqual(await textOf(spec.getByRole('status')), initialNote, `${title} instructions update`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+      await page.getByRole('button', { name: 'Back to Ideas' }).click();
+      await expectPath(page, '/ideas');
+    }
+  });
+
   it('T1–T7 / #19 shows project information and materials; Open Tutorial opens a new tab', async () => {
     const page = await ctx.newPage();
     await toIdeas(page, { name: 'tshirt' });

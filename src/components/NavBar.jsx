@@ -67,6 +67,7 @@ export default function NavBar() {
             {user ? (
               <>
                 <li><Link to="/upload">Start Upcycling</Link></li>
+                <li><Link to="/profile">Profile</Link></li>
                 <li><button type="button" className="menu-link" onClick={handleLogOut}>Log Out</button></li>
               </>
             ) : (
