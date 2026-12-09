@@ -6,8 +6,8 @@ import { hasSearchablePreferences, summarizePreferences } from '../lib/recommend
 import { loadPreferences } from '../services/preferences.js';
 
 /**
- * Preferences (P1–P9): review the saved experience level and tools before
- * searching. "Edit" reopens the style questions at Question 4 (P6).
+ * Preferences (P1–P9): review the saved answers before searching.
+ * "Edit" reopens the questions at Question 1 (P6).
  */
 export default function Preferences() {
   usePageTitle('Confirm your preferences');
@@ -56,6 +56,14 @@ export default function Preferences() {
           )}
           <dl className="summary">
             <div className="summary-row">
+              <dt>Making</dt>
+              <dd className={prefs.makes.length ? undefined : 'not-set'}>{prefs.makes.length ? prefs.makes.join(', ') : 'Not set'}</dd>
+            </div>
+            <div className="summary-row">
+              <dt>Size</dt>
+              <dd className={prefs.size ? undefined : 'not-set'}>{prefs.size || 'Not set'}</dd>
+            </div>
+            <div className="summary-row">
               <dt>Experience</dt>
               <dd className={prefs.experienceLevel ? undefined : 'not-set'}>{prefs.experienceLevel || 'Not set'}</dd>
             </div>
@@ -70,7 +78,7 @@ export default function Preferences() {
       )}
 
       {state.status !== 'loading' && (
-        <button type="button" className="btn btn-secondary" onClick={() => navigate('/questions/4?edit=1')}>
+        <button type="button" className="btn btn-secondary" onClick={() => navigate('/questions/1?edit=1')}>
           Edit
         </button>
       )}

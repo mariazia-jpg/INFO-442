@@ -18,8 +18,8 @@ async function visitAllPages(page, check) {
   await check(page, '404');
   await signUp(page);
   await check(page, 'signup → question 1');
-  await page.go('/questions/4');
-  await check(page, 'question 4');
+  await page.go('/questions/3');
+  await check(page, 'question 3');
   await page.go('/profile-complete');
   await check(page, 'profile complete');
   await page.go('/upload');
@@ -32,7 +32,7 @@ async function visitAllPages(page, check) {
   await page.getByRole('button', { name: 'Confirm' }).click();
   await expectPath(page, '/preferences');
   await check(page, 'preferences');
-  await page.go('/questions/4?edit=1');
+  await page.go('/questions/3?edit=1');
   await page.getByLabel('Advanced', { exact: true }).check();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('Scissors', { exact: true }).check();
@@ -84,7 +84,7 @@ async function widthOf(locator) {
 }
 
 async function toIdeasAt(page) {
-  await reachPreferences(page, { answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+  await reachPreferences(page, { answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
   await page.getByRole('button', { name: 'Continue' }).click();
   await expectPath(page, '/ideas');
   await page.locator('.project-card').first().waitFor();
@@ -144,9 +144,9 @@ describe('Laptop and tablet layout (#46 / NF-A6)', () => {
 it('fits paired photos and a single recommendation on phone and laptop screens', async () => {
   const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
   await signUpAndOnboard(page, {
-    3: ['Tops'],
-    4: ['Intermediate'],
-    5: ['Scissors', 'Sewing Machine'],
+    1: ['Top'],
+    3: ['Intermediate'],
+    4: ['Scissors', 'Sewing Machine'],
   });
   await choosePhoto(page, photo('hoodie'));
   await page.locator('#second-photo-input').setInputFiles(photo('flannel'));

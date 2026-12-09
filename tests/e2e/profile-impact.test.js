@@ -13,7 +13,7 @@ const markNotDone = (page) => page.getByRole('button', { name: 'Mark as not done
 
 /** From a fresh page: an account whose matches include T-shirt projects, on the Ideas page. */
 async function toTshirtIdeas(page) {
-  const account = await reachPreferences(page, { name: 'tshirt', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+  const account = await reachPreferences(page, { name: 'tshirt', answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
   await page.getByRole('button', { name: 'Continue' }).click();
   await expectPath(page, '/ideas');
   await page.locator('.project-card').first().waitFor();

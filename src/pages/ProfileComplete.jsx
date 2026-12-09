@@ -25,9 +25,8 @@ export default function ProfileComplete({ savedProfile = false }) {
   const { prefs } = state;
   const rows = prefs
     ? [
-        ['Style', prefs.styles.join(', ') || NOT_SET],
-        ['Colors', prefs.colors.join(', ') || NOT_SET],
-        ['Project types', prefs.projectTypes.join(', ') || NOT_SET],
+        ['Making', prefs.makes.join(', ') || NOT_SET],
+        ['Size', prefs.size || NOT_SET],
         ['Experience', prefs.experienceLevel || NOT_SET],
         ['Tools', prefs.tools.join(', ') || (prefs.toolsConfigured ? 'None selected' : NOT_SET)],
       ]
@@ -44,7 +43,7 @@ export default function ProfileComplete({ savedProfile = false }) {
           </StatusIcon>
           <p className="eyebrow">Profile complete</p>
           <h1>You&rsquo;re all set!</h1>
-          <p className="lead">We&rsquo;ll find projects that fit your experience and tools and show the types you picked first.</p>
+          <p className="lead">We&rsquo;ll find projects that fit your experience and tools and show what you want to make first.</p>
         </>
       )}
 

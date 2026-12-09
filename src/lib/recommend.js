@@ -7,7 +7,7 @@ function fitsGarment(project, { clothingType, garmentKind, hasCompanionGarment }
   if (clothingType !== 'Top' || !garmentKind) return !project.needsCompanionGarment;
   return project.garmentKinds?.includes(garmentKind)
     && Boolean(project.needsCompanionGarment) === Boolean(hasCompanionGarment)
-    && (!preferred.size || preferred.has(project.category));
+    && (!preferred.size || preferred.has(project.makes));
 }
 
 /**
@@ -18,15 +18,15 @@ function fitsGarment(project, { clothingType, garmentKind, hasCompanionGarment }
  *     (Beginner → Beginner; Intermediate → Beginner + Intermediate; Advanced → all).
  * R6: every required tool must be one the user has.
  *
- * Preferred project categories come first. Within each group, results are
- * ordered from easiest to hardest, then by title (T9).
+ * Projects that make something the user picked on Question 1 come first (#51).
+ * Within each group, results are ordered from easiest to hardest, then by title (T9).
  */
 export function recommendProjects(projects, prefs) {
-  const { clothingType, experienceLevel, toolIds, projectTypes } = prefs;
+  const { clothingType, experienceLevel, toolIds, makes } = prefs;
   const userRank = rank(experienceLevel);
   if (!clothingType || userRank < 0) return [];
   const owned = new Set(toolIds || []);
-  const preferred = new Set(Array.isArray(projectTypes) ? projectTypes : []);
+  const preferred = new Set(Array.isArray(makes) ? makes : []);
 
   return projects
     .filter((project) => fitsGarment(project, prefs, preferred))
@@ -36,7 +36,7 @@ export function recommendProjects(projects, prefs) {
     })
     .filter((project) => Array.isArray(project.requiredToolIds) && project.requiredToolIds.every((id) => owned.has(id)))
     .sort((a, b) =>
-      Number(preferred.has(b.category)) - Number(preferred.has(a.category))
+      Number(preferred.has(b.makes)) - Number(preferred.has(a.makes))
       || rank(a.difficulty) - rank(b.difficulty)
       || a.title.localeCompare(b.title),
     );
@@ -46,32 +46,32 @@ export function recommendProjects(projects, prefs) {
 export function suggestPreferenceChanges(projects, prefs) {
   const level = rank(prefs.experienceLevel);
   const owned = new Set(prefs.toolIds || []);
-  const preferred = new Set(Array.isArray(prefs.projectTypes) ? prefs.projectTypes : []);
+  const preferred = new Set(Array.isArray(prefs.makes) ? prefs.makes : []);
   const suggestions = new Map();
   const compatible = projects.filter((project) => fitsGarment(project, prefs, preferred));
-  const changeProjectType = compatible.length === 0 && preferred.size > 0;
+  const changeMake = compatible.length === 0 && preferred.size > 0;
   const unrestricted = new Set();
-  const candidates = changeProjectType
+  const candidates = changeMake
     ? projects.filter((project) => fitsGarment(project, prefs, unrestricted))
     : compatible;
 
   for (const project of candidates) {
     const difficulty = rank(project.difficulty);
     if (difficulty < 0 || !Array.isArray(project.requiredToolIds)) continue;
-    const projectType = changeProjectType ? project.category : null;
-    const projectTypes = projectType ? [projectType] : prefs.projectTypes;
+    const make = changeMake ? project.makes : null;
+    const makes = make ? [make] : prefs.makes;
     const skillChanged = difficulty > level;
     const experienceLevel = skillChanged ? project.difficulty : prefs.experienceLevel;
     const additionalToolIds = project.requiredToolIds.filter((id) => !owned.has(id)).sort();
-    const changeCount = additionalToolIds.length + Number(skillChanged) + Number(Boolean(projectType));
+    const changeCount = additionalToolIds.length + Number(skillChanged) + Number(Boolean(make));
     if (!changeCount) continue;
 
-    const key = JSON.stringify([projectType, experienceLevel, additionalToolIds]);
+    const key = JSON.stringify([make, experienceLevel, additionalToolIds]);
     if (suggestions.has(key)) continue;
 
     const toolIds = [...owned, ...additionalToolIds];
-    const count = recommendProjects(projects, { ...prefs, projectTypes, experienceLevel, toolIds }).length;
-    if (count) suggestions.set(key, { key, projectType, experienceLevel, additionalToolIds, toolIds, changeCount, count });
+    const count = recommendProjects(projects, { ...prefs, makes, experienceLevel, toolIds }).length;
+    if (count) suggestions.set(key, { key, make, experienceLevel, additionalToolIds, toolIds, changeCount, count });
   }
 
   return [...suggestions.values()]
@@ -93,5 +93,5 @@ export function hasSearchablePreferences(prefs) {
 /** Checks one project record has every field the pages need. Used by the data tests. */
 export const REQUIRED_PROJECT_FIELDS = [
   'id', 'title', 'description', 'transformation', 'image', 'clothingType', 'projectType',
-  'category', 'difficulty', 'requiredTools', 'estimatedTime', 'tutorialUrl', 'tutorialAvailable',
+  'category', 'makes', 'difficulty', 'requiredTools', 'estimatedTime', 'tutorialUrl', 'tutorialAvailable',
 ];

@@ -82,18 +82,18 @@ export async function signUp(page, email = uniqueEmail(), password = PASSWORD) {
 }
 
 /**
- * Answers the five style questions. `answers` maps question number to labels;
- * a question set to null is skipped.
+ * Answers the four questions. `answers` maps question number to labels;
+ * a question set to null is skipped. Question 1 (what to make) is skipped by
+ * default so Ideas keeps its plain easiest-first order unless a test picks one.
  */
 export async function answerQuestions(page, answers = {}) {
   const defaults = {
-    1: ['Streetwear'],
-    2: ['Black'],
-    3: ['Tops'],
-    4: ['Beginner'],
-    5: ['Scissors'],
+    1: null,
+    2: ['M'],
+    3: ['Beginner'],
+    4: ['Scissors'],
   };
-  for (let step = 1; step <= 5; step++) {
+  for (let step = 1; step <= 4; step++) {
     await expectPath(page, `/questions/${step}`);
     const choice = step in answers ? answers[step] : defaults[step];
     if (choice === null) {
