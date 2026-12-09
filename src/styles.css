@@ -765,6 +765,54 @@ a {
   font-size: 0.95rem;
 }
 
+/* #49: return to an item from earlier in this session. */
+.resume-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px;
+  margin: 4px 0 16px;
+  background: var(--surface);
+}
+
+.resume-thumb {
+  flex: none;
+  width: 72px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-text h2 {
+  margin-bottom: 4px;
+}
+
+.resume-text p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.resume-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 18px;
+}
+
 .preview {
   margin: 8px 0 16px;
 }

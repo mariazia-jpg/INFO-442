@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ActionBar, Alert, ProgressTracker, usePageTitle } from '../components/ui.jsx';
 import { CLOTHING_TYPES } from '../lib/constants.js';
 import { identifiedHeading } from '../lib/wording.js';
-import { confirmClothingType, getUpload } from '../services/upload.js';
+import { clearUpload, confirmClothingType, getUpload } from '../services/upload.js';
 
 /** Clothing Recognition (C1–C11). */
 export default function Recognition() {
@@ -19,6 +19,14 @@ export default function Recognition() {
     if (!selected) return;
     confirmClothingType(selected);
     navigate('/preferences');
+  }
+
+  // C7: this item isn't supported, so forget it; otherwise Upload would offer
+  // to resume it (#49). Navigate first: clearing before this page leaves would
+  // leave it without an upload to draw.
+  function chooseAnother() {
+    navigate('/upload');
+    clearUpload();
   }
 
   return (
@@ -37,7 +45,7 @@ export default function Recognition() {
             Back to the options
           </button>
           <ActionBar>
-            <button type="button" className="btn btn-primary" onClick={() => navigate('/upload')}>
+            <button type="button" className="btn btn-primary" onClick={chooseAnother}>
               Choose Another
             </button>
           </ActionBar>
