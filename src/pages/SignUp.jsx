@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { ActionBar, Alert, usePageTitle } from '../components/ui.jsx';
+import { Alert, usePageTitle } from '../components/ui.jsx';
 import { MIN_PASSWORD_LENGTH } from '../lib/constants.js';
 
 const MESSAGES = {
@@ -75,8 +75,7 @@ export default function SignUp() {
     .join(' ');
 
   return (
-    <>
-      <p className="eyebrow">Welcome to ReWear</p>
+    <div className="signup-panel">
       <h1>Create your account</h1>
       <p className="lead">Save your style preferences and favorite upcycling projects.</p>
 
@@ -117,16 +116,14 @@ export default function SignUp() {
             </p>
           )}
         </div>
-        <p className="form-switch">
-          <Link to="/login">Already have an account? Log in</Link>
-        </p>
-      </form>
-
-      <ActionBar>
-        <button type="submit" form="signup-form" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Create Account
         </button>
-      </ActionBar>
-    </>
+      </form>
+
+      <p className="form-switch">
+        <Link to="/login">Already have an account? Log in</Link>
+      </p>
+    </div>
   );
 }

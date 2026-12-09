@@ -61,7 +61,7 @@ export default function Home() {
       </header>
 
       <section className="how-it-works" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="eyebrow">How it works</h2>
+        <h2 id="how-heading">How it works</h2>
         <ol className="steps">{stepItems}</ol>
       </section>
 

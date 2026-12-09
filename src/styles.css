@@ -418,11 +418,18 @@ a {
   text-wrap: balance;
 }
 
+.how-it-works,
+.why-upcycle {
+  width: min(800px, calc(100% - 2 * var(--gutter)));
+}
+
 .how-it-works {
-  width: calc(min(100%, var(--wide-width)) - 2 * var(--gutter));
-  margin: 32px auto 0;
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
+  margin: clamp(28px, 3.5vw, 48px) auto 0;
+}
+
+.how-it-works h2 {
+  margin-bottom: 16px;
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
 }
 
 .steps {
@@ -436,9 +443,9 @@ a {
 /* #62: each step is a tinted card with an icon. */
 .step-card {
   display: flex;
-  gap: 14px;
   align-items: center;
-  padding: 16px;
+  gap: 14px;
+  padding: clamp(12px, 1.4vw, 16px) clamp(14px, 2vw, 20px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -488,7 +495,6 @@ a {
 
 /* #62: estimated savings for one T-shirt, the same figures as the impact card (#52). */
 .why-upcycle {
-  width: calc(min(100%, var(--wide-width)) - 2 * var(--gutter));
   margin: 28px auto 0;
   padding: 20px;
   border-radius: var(--radius);
@@ -537,6 +543,26 @@ a {
 }
 
 /* ---------- Forms (Sign Up, Log In) ---------- */
+
+.page[data-path="/signup"] {
+  max-width: 600px;
+  padding-block: clamp(24px, 6vw, 72px) 48px;
+}
+
+.signup-panel {
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 30%, var(--white));
+}
+
+.signup-panel .form {
+  margin-top: 24px;
+}
+
+.signup-panel .form-switch {
+  margin: 12px 0 0;
+}
 
 .form {
   margin-top: 8px;
@@ -844,13 +870,13 @@ a {
   margin: 8px 0 16px;
   border: 2px dashed var(--control-line);
   border-radius: var(--radius);
-  background: #fbf8f1;
+  background: color-mix(in srgb, var(--impact-bg) 65%, var(--white));
   text-align: center;
   cursor: pointer;
 }
 
 .dropzone:hover {
-  background: var(--surface);
+  background: var(--impact-bg);
 }
 
 #photo-input:focus-visible + .dropzone {
@@ -1517,8 +1543,40 @@ a {
   }
 
   .page:has(.options),
-  .page:has(.upload-previews-paired) {
+  .page[data-path="/upload"] {
     --content-width: var(--medium-width);
+  }
+
+  .page[data-path="/upload"] {
+    padding-block: clamp(36px, 5vw, 60px) 48px;
+  }
+
+  .page[data-path="/upload"] .progress li {
+    font-size: 0.875rem;
+  }
+
+  .page[data-path="/upload"] .dropzone {
+    min-height: 256px;
+  }
+
+  .page[data-path="/upload"] .action-bar {
+    position: static;
+    margin-top: 20px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .page[data-path="/upload"] .action-bar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: none;
+  }
+
+  .page[data-path="/upload"] .action-bar .btn {
+    width: auto;
+    min-width: 160px;
   }
 
   .upload-previews-paired {
@@ -1618,15 +1676,6 @@ a {
     background: var(--canvas);
     color: var(--ink);
     border-color: var(--canvas);
-  }
-
-  .how-it-works .steps {
-    display: grid;
-    gap: 12px;
-  }
-
-  .how-it-works .steps li {
-    padding: 16px 20px;
   }
 
   .why-stats {
