@@ -52,7 +52,7 @@ describe('Sign Up page', () => {
     await page.go('/signup');
     await submitSignUp(page, uniqueEmail(), PASSWORD);
     await expectPath(page, '/questions/1');
-    assert.match(await textOf(page.locator('.question-count')), /Question 1 of 5/);
+    assert.match(await textOf(page.locator('.question-count')), /Question 1 of 4/);
   });
 
   it('S7 the new account can log in later and lands on Clothing Upload', async () => {
@@ -199,7 +199,7 @@ describe('Log In page', () => {
 describe('Access control', () => {
   it('A1 logged out: questions, profile and flow URLs show Log In', async () => {
     const page = await ctx.newPage();
-    for (const path of ['/questions/1', '/questions/5', '/profile-complete', '/upload', '/identify', '/preferences', '/ideas', '/ideas/classic-cut-offs']) {
+    for (const path of ['/questions/1', '/questions/4', '/profile-complete', '/upload', '/identify', '/preferences', '/ideas', '/ideas/classic-cut-offs']) {
       await page.go(path);
       await expectPath(page, '/login');
       assert.equal(await textOf(heading(page)), 'Welcome back', path);

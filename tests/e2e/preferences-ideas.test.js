@@ -30,6 +30,14 @@ function expectedTitles(type, level, tools) {
   ).map((p) => p.title);
 }
 
+/** Edit opens Question 1; skip what to make and size to reach the experience question. */
+async function skipToExperience(page) {
+  for (const step of [2, 3]) {
+    await page.getByRole('link', { name: 'Skip', exact: true }).click();
+    await expectUrl(page, new RegExp(`/questions/${step}\\?edit=1$`));
+  }
+}
+
 async function setStoredPreferences(page, value) {
   await page.evaluate((raw) => {
     const { userId } = JSON.parse(localStorage.getItem('rewear:session'));
@@ -40,7 +48,7 @@ async function setStoredPreferences(page, value) {
 describe('Preferences page', () => {
   it('P1–P4 / P7 shows the saved level and tools with Edit; Continue shows Recommendations', async () => {
     const page = await ctx.newPage();
-    await reachPreferences(page, { answers: { 4: ['Intermediate'], 5: ['Scissors', 'Sewing Machine'] } });
+    await reachPreferences(page, { answers: { 3: ['Intermediate'], 4: ['Scissors', 'Sewing Machine'] } });
     assert.equal(await textOf(page.locator('.prefs-summary')), 'Intermediate · Scissors, Sewing Machine');
     assert.match(await textOf(page.locator('.prefs-card')), /Experience\s*Intermediate/);
     assert.match(await textOf(page.locator('.prefs-card')), /Tools\s*Scissors, Sewing Machine/);
@@ -50,9 +58,21 @@ describe('Preferences page', () => {
     await expectPath(page, '/ideas');
   });
 
+  it('#51 shows what to make and size, and says Not set when they were skipped', async () => {
+    const page = await ctx.newPage();
+    await reachPreferences(page, { answers: { 1: ['Tote bag', 'Scrunchie'], 2: ['L'] } });
+    assert.match(await textOf(page.locator('.prefs-card')), /Making\s*Tote bag, Scrunchie/);
+    assert.match(await textOf(page.locator('.prefs-card')), /Size\s*L/);
+
+    const skipped = await ctx.newPage();
+    await reachPreferences(skipped, { answers: { 1: null, 2: null } });
+    assert.match(await textOf(skipped.locator('.prefs-card')), /Making\s*Not set/);
+    assert.match(await textOf(skipped.locator('.prefs-card')), /Size\s*Not set/);
+  });
+
   it('P5 missing level or tools: asks the user to add them and disables Continue', async () => {
     const page = await ctx.newPage();
-    await reachPreferences(page, { answers: { 4: null, 5: null } });
+    await reachPreferences(page, { answers: { 3: null, 4: null } });
     assert.match(await textOf(page.locator('.prefs-card')), /Add your experience level and the tools/);
     assert.equal(await continueButton(page).isDisabled(), true);
   });
@@ -67,12 +87,12 @@ describe('Preferences page', () => {
     assert.equal(await continueButton(page).isDisabled(), true);
     // Edit is the way out (P6).
     await page.getByRole('button', { name: 'Edit' }).click();
-    await expectUrl(page, /\/questions\/4\?edit=1$/);
+    await expectUrl(page, /\/questions\/1\?edit=1$/);
   });
 
   it('keeps its selections after a refresh', async () => {
     const page = await ctx.newPage();
-    await reachPreferences(page, { answers: { 4: ['Advanced'], 5: ['Needle and Thread'] } });
+    await reachPreferences(page, { answers: { 3: ['Advanced'], 4: ['Needle and Thread'] } });
     await page.reload();
     assert.equal(await textOf(page.locator('.prefs-summary')), 'Advanced · Needle and Thread');
   });
@@ -81,7 +101,7 @@ describe('Preferences page', () => {
 describe('Recommendations page', () => {
   it('R1–R3 heading names the type; preferences bar has an Edit link to Preferences', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'pants', answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
     assert.equal(await textOf(heading(page)), 'Ideas for your pants');
     assert.match(await textOf(page.locator('.prefs-bar')), /Advanced · Scissors, Sewing Machine/);
     await page.locator('.prefs-bar').getByRole('link', { name: /Edit/ }).click();
@@ -98,7 +118,7 @@ describe('Recommendations page', () => {
     it(`R4–R6 ${type}, ${level}, ${tools.join(' + ')}: shows exactly the matching projects`, async () => {
       const page = await ctx.newPage();
       const name = { 'T-shirt': 'tshirt', Top: 'top', Pants: 'pants', Skirt: 'skirt' }[type];
-      await toIdeas(page, { name, answers: { 4: [level], 5: tools } });
+      await toIdeas(page, { name, answers: { 3: [level], 4: tools } });
       const titles = await cardTitles(page);
       assert.deepEqual([...titles].sort(), expectedTitles(type, level, tools).sort());
       assert.ok(titles.length > 0, 'combination chosen to have results');
@@ -110,7 +130,7 @@ describe('Recommendations page', () => {
 
   it('R7–R13 each card shows image, title, description, difficulty, time, tools and View Project', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'tshirt', answers: { 4: ['Advanced'], 5: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'tshirt', answers: { 3: ['Advanced'], 4: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
     await cards(page).first().waitFor();
     const count = await cards(page).count();
     assert.ok(count >= 3);
@@ -142,7 +162,7 @@ describe('Recommendations page', () => {
 
   it('R15–R17 no matches: message and Change Preferences, which shows Preferences', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'skirt', answers: { 4: ['Advanced'], 5: ['Sewing Machine'] } });
+    await toIdeas(page, { name: 'skirt', answers: { 3: ['Advanced'], 4: ['Sewing Machine'] } });
     await page.locator('.empty-state').waitFor();
     assert.equal(await cards(page).count(), 0);
     assert.match(await textOf(page.locator('.empty-state')), /No projects match your preferences/);
@@ -164,7 +184,7 @@ describe('Recommendations page', () => {
 
   it('shows the same projects after a refresh and after browser Back from a tutorial', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'pants', answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
     const before = await cardTitles(page);
     await page.reload();
     assert.deepEqual(await cardTitles(page), before);
@@ -175,12 +195,28 @@ describe('Recommendations page', () => {
     assert.deepEqual(await cardTitles(page), before);
   });
 
+  it('#51 the Question 1 answer changes which projects appear first', async () => {
+    const answers = { 3: ['Advanced'], 4: ['Scissors', 'Needle and Thread', 'Sewing Machine'] };
+    const plain = await ctx.newPage();
+    await toIdeas(plain, { name: 'tshirt', answers });
+    const usual = await cardTitles(plain);
+    assert.equal(usual[0], 'Cropped Tie-Front Tee');
+
+    const page = await ctx.newPage();
+    await toIdeas(page, { name: 'tshirt', answers: { ...answers, 1: ['Skirt', 'Scrunchie'] } });
+    const titles = await cardTitles(page);
+    // Same projects, but the skirt and the scrunchie (easiest first) come before the rest.
+    assert.deepEqual([...titles].sort(), [...usual].sort());
+    assert.deepEqual(titles.slice(0, 2), ['Hand-Sewn Tee Scrunchie', 'T-Shirt Waistband Skirt']);
+  });
+
   it('R22-style: changed preferences change the results', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'tshirt', answers: { 4: ['Beginner'], 5: ['Scissors'] } });
+    await toIdeas(page, { name: 'tshirt', answers: { 3: ['Beginner'], 4: ['Scissors'] } });
     const before = await cardTitles(page);
     await page.locator('.prefs-bar').getByRole('link', { name: /Edit/ }).click();
     await page.getByRole('button', { name: 'Edit' }).click();
+    await skipToExperience(page);
     await page.getByLabel('Advanced', { exact: true }).check();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByLabel('Sewing Machine', { exact: true }).check();
@@ -192,10 +228,10 @@ describe('Recommendations page', () => {
     assert.deepEqual([...after].sort(), expectedTitles('T-shirt', 'Advanced', ['Scissors', 'Sewing Machine']).sort());
   });
 
-  it('#43 puts the selected project type first while keeping the other compatible ideas', async () => {
+  it('#43 / #51 puts what the user wants to make first while keeping the other compatible ideas', async () => {
     const page = await ctx.newPage();
     const tools = ['Scissors', 'Needle and Thread', 'Sewing Machine'];
-    await toIdeas(page, { answers: { 3: ['Bags'], 4: ['Advanced'], 5: tools } });
+    await toIdeas(page, { answers: { 1: ['Tote bag'], 3: ['Advanced'], 4: tools } });
     const titles = await cardTitles(page);
     assert.equal(titles[0], 'No-Sew T-Shirt Tote');
     assert.deepEqual([...titles].sort(), expectedTitles('T-shirt', 'Advanced', tools).sort());
@@ -206,9 +242,11 @@ describe('Recommendations page', () => {
     await toIdeas(page);
     await page.getByRole('link', { name: 'Edit preferences' }).click();
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await expectPath(page, '/questions/4');
-    await page.getByRole('link', { name: 'Skip', exact: true }).click();
-    await expectPath(page, '/questions/5');
+    await expectPath(page, '/questions/1');
+    for (let step = 2; step <= 4; step++) {
+      await page.getByRole('link', { name: 'Skip', exact: true }).click();
+      await expectPath(page, `/questions/${step}`);
+    }
     await page.getByLabel('Scissors', { exact: true }).uncheck();
     await page.getByRole('button', { name: 'Next' }).click();
     await expectPath(page, '/preferences');
@@ -235,13 +273,13 @@ describe('Recommendations page', () => {
     assert.deepEqual((await cardTitles(page)).sort(), titles);
   });
 
-  it('#50 suggests switching from Bags to Tops for a hoodie at 360px', async () => {
+  it('#50 suggests switching from Tote bag to Top for a hoodie at 360px', async () => {
     const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
-    await toIdeas(page, { name: 'hoodie', answers: { 3: ['Bags'], 4: ['Beginner'], 5: ['Scissors'] } });
+    await toIdeas(page, { name: 'hoodie', answers: { 1: ['Tote bag'], 3: ['Beginner'], 4: ['Scissors'] } });
     const status = page.getByRole('status').filter({ hasText: /No projects match/ });
     assert.match(await textOf(status), /choose a suggested change/i);
     assert.equal(await cards(page).count(), 0);
-    const suggestion = page.getByRole('button', { name: 'Choose Tops to see 1 project' });
+    const suggestion = page.getByRole('button', { name: 'Choose Top to see 1 project' });
     await suggestion.press('Enter');
     await cards(page).first().waitFor();
     assert.deepEqual(await cardTitles(page), ['Sleeveless Warm-Up Hoodie']);
@@ -253,7 +291,7 @@ describe('Recommendations page', () => {
 
   it('#40 Try another item shows an empty Upload page and forgets the old item', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'pants', answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
     await cards(page).first().waitFor();
     await page.getByRole('button', { name: 'Try another item' }).click();
     await expectPath(page, '/upload');
@@ -270,7 +308,7 @@ describe('Recommendations page', () => {
 
   it('#40 Try another item is also offered when nothing matches', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'skirt', answers: { 4: ['Advanced'], 5: ['Sewing Machine'] } });
+    await toIdeas(page, { name: 'skirt', answers: { 3: ['Advanced'], 4: ['Sewing Machine'] } });
     await page.locator('.empty-state').waitFor();
     assert.ok(await page.getByRole('button', { name: 'Change Preferences' }).isVisible());
     await page.getByRole('button', { name: 'Try another item' }).click();
@@ -281,7 +319,7 @@ describe('Recommendations page', () => {
 describe('Tutorial Details page', () => {
   it('matches both photos and shows the required Flannel Hoodie card fields and three design tutorials', async () => {
     const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
-    await signUpAndOnboard(page, { 3: ['Tops'], 4: ['Intermediate'], 5: ['Scissors', 'Needle and Thread', 'Sewing Machine'] });
+    await signUpAndOnboard(page, { 1: ['Top'], 3: ['Intermediate'], 4: ['Scissors', 'Needle and Thread', 'Sewing Machine'] });
     await uploadAndIdentify(page, 'hoodie');
     const garment = page.getByLabel('What kind of top did you upload?');
     const confirmAndContinue = async () => {
@@ -347,7 +385,7 @@ describe('Tutorial Details page', () => {
 
   it('opens the hoodie and scrunchie specs from Top recommendations and updates their sketches', async () => {
     const page = await ctx.newPage({ viewport: { width: 360, height: 800 } });
-    await toIdeas(page, { name: 'top', answers: { 5: ['Scissors', 'Needle and Thread'] } });
+    await toIdeas(page, { name: 'top', answers: { 4: ['Scissors', 'Needle and Thread'] } });
 
     for (const [title, label, option] of [
       ['Sleeveless Warm-Up Hoodie', 'Armhole fit', 'Roomier opening'],
@@ -430,7 +468,7 @@ describe('Tutorial Details page', () => {
 
   it('T8 / T9 Back to Ideas shows the same projects as before', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'tshirt', answers: { 4: ['Advanced'], 5: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'tshirt', answers: { 3: ['Advanced'], 4: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
     const before = await cardTitles(page);
     await cards(page).nth(1).getByRole('link').click();
     await expectUrl(page, /\/ideas\/.+/);
@@ -471,7 +509,7 @@ describe('Tutorial Details page', () => {
 
   it('#18 every displayed card opens its own details and returns to unchanged results', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'tshirt', answers: { 4: ['Advanced'], 5: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'tshirt', answers: { 3: ['Advanced'], 4: ['Scissors', 'Needle and Thread', 'Sewing Machine'] } });
     const titles = await cardTitles(page);
     for (let i = 0; i < titles.length; i++) {
       await cards(page).nth(i).getByRole('link', { name: /View Project/ }).click();
@@ -483,10 +521,11 @@ describe('Tutorial Details page', () => {
 
   it('#20 changing preferences after empty results restores matching cards', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'skirt', answers: { 4: ['Advanced'], 5: ['Sewing Machine'] } });
+    await toIdeas(page, { name: 'skirt', answers: { 3: ['Advanced'], 4: ['Sewing Machine'] } });
     await page.getByRole('button', { name: 'Change Preferences' }).click();
     await expectPath(page, '/preferences');
     await page.getByRole('button', { name: 'Edit' }).click();
+    await skipToExperience(page);
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByLabel('Scissors', { exact: true }).check();
     await page.getByRole('button', { name: 'Next' }).click();
@@ -508,7 +547,7 @@ describe('Tutorial Details page', () => {
 
   it('#52 shows an estimated impact card for the item type, with sources', async () => {
     const page = await ctx.newPage();
-    await toIdeas(page, { name: 'pants', answers: { 4: ['Advanced'], 5: ['Scissors', 'Sewing Machine'] } });
+    await toIdeas(page, { name: 'pants', answers: { 3: ['Advanced'], 4: ['Scissors', 'Sewing Machine'] } });
     await cards(page).first().getByRole('link').click();
     await expectUrl(page, /\/ideas\/.+/);
     const card = page.getByRole('region', { name: 'Your impact' });

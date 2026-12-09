@@ -6,7 +6,7 @@ import {
 } from '../../src/lib/recommend.js';
 import { projectsWithTools } from '../../src/lib/projectData.js';
 import { toolIdsFromNames } from '../../src/data/tools.js';
-import { CLOTHING_TYPES, EXPERIENCE_LEVELS, PROJECT_TYPES, TOOLS } from '../../src/lib/constants.js';
+import { CLOTHING_TYPES, EXPERIENCE_LEVELS, MAKE_OPTIONS, PROJECT_TYPES, TOOLS } from '../../src/lib/constants.js';
 
 const data = JSON.parse(readFileSync(new URL('../../public/data/projects.json', import.meta.url)));
 
@@ -56,15 +56,35 @@ describe('recommendProjects', () => {
     assert.deepEqual(ids(result), ['tee-beg-nothing', 'tee-beg-scissors', 'tee-int-needle', 'tee-adv-machine']);
   });
 
-  it('#43 prioritizes preferred categories without loosening the filters', () => {
+  it('#43 / #51 puts what the user wants to make first without loosening the filters', () => {
     const projects = SAMPLE.map((project) => ({
       ...project,
-      category: project.id === 'tee-beg-nothing' ? 'Tops' : 'Bags',
+      makes: project.id === 'tee-beg-nothing' ? 'Top' : 'Tote bag',
     }));
     const result = recommendProjects(projects, {
-      clothingType: 'T-shirt', experienceLevel: 'Intermediate', toolIds: ['scissors'], projectTypes: ['Bags'],
+      clothingType: 'T-shirt', experienceLevel: 'Intermediate', toolIds: ['scissors'], makes: ['Tote bag'],
     });
     assert.deepEqual(ids(result), ['tee-beg-scissors', 'tee-beg-nothing']);
+  });
+
+  it('#51 puts projects that make a Question 1 choice first, then easiest first', () => {
+    const made = SAMPLE.map((project, i) => ({ ...project, makes: ['Top', 'Tote bag', 'Top', 'Scrunchie', 'Top'][i] }));
+    const prefs = { clothingType: 'T-shirt', experienceLevel: 'Advanced', toolIds: ALL_TOOLS };
+    assert.deepEqual(
+      ids(recommendProjects(made, { ...prefs, makes: ['Tote bag'] })),
+      ['tee-int-needle', 'tee-beg-nothing', 'tee-beg-scissors', 'tee-adv-machine'],
+    );
+    assert.deepEqual(
+      ids(recommendProjects(made, { ...prefs, makes: ['Top', 'Scrunchie'] })),
+      ['tee-beg-nothing', 'tee-beg-scissors', 'tee-adv-machine', 'tee-int-needle'],
+    );
+  });
+
+  it('#51 keeps the usual order when Question 1 was skipped', () => {
+    const prefs = { clothingType: 'T-shirt', experienceLevel: 'Advanced', toolIds: ALL_TOOLS };
+    const usual = ['tee-beg-nothing', 'tee-beg-scissors', 'tee-int-needle', 'tee-adv-machine'];
+    assert.deepEqual(ids(recommendProjects(SAMPLE, { ...prefs, makes: [] })), usual);
+    assert.deepEqual(ids(recommendProjects(SAMPLE, { ...prefs, makes: undefined })), usual);
   });
 
   it('returns nothing without a clothing type or valid level', () => {
@@ -118,9 +138,9 @@ describe('preference helpers', () => {
 describe('public/data/projects.json', () => {
   const projects = projectsWithTools(data);
 
-  it('filters a confirmed hoodie by project type, companion garment, and skill and tools', () => {
+  it('filters a confirmed hoodie by what to make, companion garment, and skill and tools', () => {
     const preferences = {
-      clothingType: 'Top', garmentKind: 'hoodie', projectTypes: ['Tops'],
+      clothingType: 'Top', garmentKind: 'hoodie', makes: ['Top'],
       experienceLevel: 'Intermediate', toolIds: ALL_TOOLS,
     };
     assert.deepEqual(ids(recommendProjects(projects, preferences)), ['sleeveless-warmup-hoodie']);
@@ -141,15 +161,15 @@ describe('public/data/projects.json', () => {
     assert.ok(!withAnyTop.includes('flannel-hoodie'));
   });
 
-  it('#50 suggests an eligible project type when the selected type has no hoodie projects', () => {
+  it('#50 suggests something else to make when the Question 1 choice has no hoodie projects', () => {
     const preferences = {
-      clothingType: 'Top', garmentKind: 'hoodie', projectTypes: ['Bags'],
+      clothingType: 'Top', garmentKind: 'hoodie', makes: ['Tote bag'],
       experienceLevel: 'Intermediate', toolIds: ALL_TOOLS, hasCompanionGarment: true,
     };
     assert.deepEqual(recommendProjects(projects, preferences), []);
     const suggestions = suggestPreferenceChanges(projects, preferences);
-    assert.deepEqual(suggestions.map(({ projectType, count }) => [projectType, count]), [['Tops', 1]]);
-    assert.deepEqual(preferences.projectTypes, ['Bags']);
+    assert.deepEqual(suggestions.map(({ make, count }) => [make, count]), [['Top', 1]]);
+    assert.deepEqual(preferences.makes, ['Tote bag']);
   });
 
   it('has unique ids and every required field', () => {
@@ -166,9 +186,16 @@ describe('public/data/projects.json', () => {
       assert.ok(CLOTHING_TYPES.includes(project.clothingType), project.id);
       assert.ok(EXPERIENCE_LEVELS.includes(project.difficulty), project.id);
       assert.ok(PROJECT_TYPES.includes(project.category), project.id);
+      assert.ok(MAKE_OPTIONS.includes(project.makes), project.id);
       for (const tool of project.requiredTools) assert.ok(TOOLS.includes(tool), `${project.id}: ${tool}`);
       assert.match(project.tutorialUrl, /^https:\/\//, project.id);
       assert.equal(typeof project.tutorialAvailable, 'boolean', project.id);
+    }
+  });
+
+  it('#51 every Question 1 choice has at least one project', () => {
+    for (const option of MAKE_OPTIONS) {
+      assert.ok(projects.some((project) => project.makes === option), `nothing makes a ${option}`);
     }
   });
 
