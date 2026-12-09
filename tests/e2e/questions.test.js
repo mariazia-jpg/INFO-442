@@ -210,3 +210,32 @@ describe('Profile Complete page', () => {
     await expectPath(page, '/upload');
   });
 });
+
+describe('Saved Profile page', () => {
+  it('#38 opens from the menu and saves an edited style without uploading a photo', async () => {
+    const page = await ctx.newPage();
+    await signUp(page);
+    await answerQuestions(page, { 1: ['Vintage'], 3: ['Bags'] });
+    await expectPath(page, '/profile-complete');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('link', { name: 'Profile', exact: true }).click();
+    await expectPath(page, '/profile');
+    assert.equal(await textOf(heading(page)), 'Profile');
+    const summary = page.locator('.summary');
+    assert.match(await textOf(summary), /Style\s*Vintage.*Colors\s*Black.*Project types\s*Bags/);
+
+    await page.getByRole('link', { name: 'Edit profile' }).click();
+    await expectUrl(page, /\/questions\/1\?edit=profile$/);
+    await page.getByLabel('Vintage', { exact: true }).uncheck();
+    await page.getByLabel('Sporty', { exact: true }).check();
+    await next(page).click();
+    for (let step = 2; step <= 5; step++) {
+      await expectPath(page, `/questions/${step}`);
+      await skip(page).click();
+    }
+    await expectPath(page, '/profile');
+    assert.match(await textOf(summary), /Style\s*Sporty.*Colors\s*Black.*Project types\s*Bags/);
+    await page.reload();
+    assert.match(await textOf(summary), /Style\s*Sporty/);
+  });
+});

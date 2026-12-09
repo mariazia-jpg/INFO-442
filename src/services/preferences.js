@@ -12,6 +12,7 @@ export const EMPTY_PREFERENCES = {
   experienceLevel: null,
   tools: [], // Display names returned to the existing preference screens.
   toolIds: [],
+  toolsConfigured: false, // Distinguishes an empty tool selection from a skipped question.
   dateUpdated: null,
 };
 
@@ -57,6 +58,7 @@ export async function loadPreferencesOrEmpty(userId) {
 export async function savePreferences(userId, changes) {
   const current = await loadPreferencesOrEmpty(userId);
   const next = { ...current, ...changes, dateUpdated: new Date().toISOString() };
+  if (Object.hasOwn(changes, 'tools')) next.toolsConfigured = true;
   const toolIds = toolIdsFromNames(next.tools);
   const { tools, toolIds: oldIds, ...storedPreferences } = next;
   const rows = toolIds.map((toolId) => ({ userId, toolId }));

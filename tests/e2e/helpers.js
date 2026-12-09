@@ -127,12 +127,13 @@ export async function uploadAndIdentify(page, name = 'tshirt') {
   await expectPath(page, '/identify');
 }
 
-/** From a fresh page: account → questions → upload → confirm type → Preferences. */
+/** From a fresh page: account → questions → upload → confirm type → Preferences. Returns the account. */
 export async function reachPreferences(page, { name = 'tshirt', answers } = {}) {
-  await signUpAndOnboard(page, answers);
+  const account = await signUpAndOnboard(page, answers);
   await uploadAndIdentify(page, name);
   await page.getByRole('button', { name: 'Confirm' }).click();
   await expectPath(page, '/preferences');
+  return account;
 }
 
 export function assertNoPageErrors(page) {

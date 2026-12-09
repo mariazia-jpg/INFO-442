@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { ActionBar, usePageTitle } from '../components/ui.jsx';
+import { ActionBar, Alert, usePageTitle } from '../components/ui.jsx';
 import { COLORS, EXPERIENCE_LEVELS, PROJECT_TYPES, STYLES, TOOLS } from '../lib/constants.js';
 import { loadPreferencesOrEmpty, savePreferences } from '../services/preferences.js';
 import { assetUrl } from '../services/projects.js';
@@ -43,7 +43,7 @@ const QUESTIONS = [
   {
     field: 'tools',
     title: 'Which tools do you have?',
-    hint: 'Select everything you can use right now.',
+    hint: 'Select everything you can use right now. To clear your saved tools, uncheck them and select Next.',
     multiple: true,
     layout: 'list',
     options: TOOLS.map((value) => ({ value })),
@@ -59,8 +59,7 @@ function toSelection(question, saved) {
 }
 
 /**
- * Q1–Q21. `?edit=1` means the user came from "Edit" on the Preferences page (P6),
- * so finishing Question 5 returns there instead of the Profile Complete page (Q21).
+ * Q1–Q21. The edit mode returns the user to the page where they started editing.
  */
 export default function StyleQuestion({ step }) {
   const question = QUESTIONS[step - 1];
@@ -68,17 +67,25 @@ export default function StyleQuestion({ step }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const editing = new URLSearchParams(location.search).get('edit') === '1';
-  const query = editing ? '?edit=1' : '';
+  const editMode = new URLSearchParams(location.search).get('edit');
+  const returnTo = editMode === 'profile' ? '/profile' : editMode === '1' ? '/preferences' : null;
+  const query = returnTo ? location.search : '';
 
   const [selected, setSelected] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [selectionChanged, setSelectionChanged] = useState(false);
+  const [toolsConfigured, setToolsConfigured] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   // Q16 / P6: show what the user saved earlier.
   useEffect(() => {
     let active = true;
     loadPreferencesOrEmpty(user.id).then((saved) => {
-      if (active) setSelected(toSelection(question, saved));
+      if (!active) return;
+      setSelected(toSelection(question, saved));
+      setToolsConfigured(saved.toolsConfigured);
+      setLoaded(true);
     });
     return () => {
       active = false;
@@ -86,6 +93,7 @@ export default function StyleQuestion({ step }) {
   }, [user.id, question]);
 
   function toggle(value) {
+    setSelectionChanged(true);
     if (!question.multiple) {
       setSelected([value]); // Q14: one experience level at a time
       return;
@@ -100,20 +108,30 @@ export default function StyleQuestion({ step }) {
   const forward =
     step < QUESTION_COUNT
       ? { to: `/questions/${step + 1}${query}`, state: { fromQuestion: step } }
-      : { to: editing ? '/preferences' : '/profile-complete' };
+      : { to: returnTo || '/profile-complete' };
+
+  const canClearTools = question.field === 'tools' && (selectionChanged || toolsConfigured);
+  const canClearProfileAnswer = editMode === 'profile' && question.multiple && selectionChanged;
+  const canSave = loaded && !busy && (selected.length > 0 || canClearTools || canClearProfileAnswer);
 
   function goForward() {
     navigate(forward.to, { state: forward.state });
   }
 
   async function handleNext() {
-    if (!selected.length || busy) return;
+    if (!canSave) return;
     setBusy(true);
+    setSaveError(false);
     const value = question.multiple
       ? question.options.map((o) => o.value).filter((v) => selected.includes(v))
       : selected[0];
-    await savePreferences(user.id, { [question.field]: value });
-    goForward();
+    try {
+      await savePreferences(user.id, { [question.field]: value });
+      goForward();
+    } catch {
+      setBusy(false);
+      setSaveError(true);
+    }
   }
 
   // True when this run of questions started from a direct visit (typed URL,
@@ -138,7 +156,7 @@ export default function StyleQuestion({ step }) {
     } else if (!directEntry) {
       navigate(-1); // Q17: whatever page came before Question 1
     } else {
-      navigate(editing ? '/preferences' : '/');
+      navigate(returnTo || '/');
     }
   }
 
@@ -175,6 +193,7 @@ export default function StyleQuestion({ step }) {
                 name={question.field}
                 value={option.value}
                 checked={isSelected}
+                disabled={!loaded || busy}
                 onChange={() => toggle(option.value)}
               />
               {option.image && <img src={assetUrl(option.image)} alt={`${option.value} style example`} width="160" height="120" />}
@@ -185,8 +204,9 @@ export default function StyleQuestion({ step }) {
         })}
       </fieldset>
 
+      {saveError && <Alert>We couldn&rsquo;t save your answer. Try again.</Alert>}
       <ActionBar>
-        <button type="button" className="btn btn-primary" disabled={!selected.length || busy} onClick={handleNext}>
+        <button type="button" className="btn btn-primary" disabled={!canSave} onClick={handleNext}>
           Next
         </button>
       </ActionBar>

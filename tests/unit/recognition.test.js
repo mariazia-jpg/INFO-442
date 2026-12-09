@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   RECOGNITION_CATEGORIES, base64FromDataUrl, categoryFromClothingType, clothingTypeFromCategory,
-  parseRecognitionReply, resolveClothingType,
+  parseRecognitionReply, resolveClothingType, resolveGarment,
 } from '../../src/lib/recognitionResult.js';
 import { CLOTHING_TYPES } from '../../src/lib/constants.js';
 
@@ -108,4 +108,15 @@ describe('resolveClothingType', () => {
     assert.equal(await resolveClothingType(never, 50), null);
     assert.ok(Date.now() - started < 1000, 'should give up at the timeout');
   });
+});
+
+it('keeps confident hoodie and flannel subtypes and falls back to the broad type for other replies', async () => {
+  for (const garmentKind of ['hoodie', 'flannel']) {
+    const reply = parseRecognitionReply(JSON.stringify({ category: 'top', garmentKind }));
+    assert.deepEqual(await resolveGarment(replyWith(reply), 1000), { clothingType: 'Top', garmentKind });
+  }
+  const uncertain = parseRecognitionReply('{"category":"top","garmentKind":"unknown"}');
+  assert.deepEqual(await resolveGarment(replyWith(uncertain), 1000), { clothingType: 'Top', garmentKind: '' });
+  assert.deepEqual(await resolveGarment(replyWith({ category: 'pants', garmentKind: 'hoodie' }), 1000),
+    { clothingType: 'Pants', garmentKind: '' });
 });

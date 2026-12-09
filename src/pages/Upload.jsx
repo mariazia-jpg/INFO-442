@@ -4,7 +4,7 @@ import { ActionBar, Alert, ProgressTracker, Spinner, StatusIcon, usePageTitle } 
 import { MAX_UPLOAD_BYTES, SUPPORTED_FILE_LABEL } from '../lib/constants.js';
 import { isHeic, validatePhoto } from '../lib/validation.js';
 import { convertHeic, processPhoto } from '../services/imageProcessing.js';
-import { identifyClothing, preloadRecognizer } from '../services/recognition.js';
+import { identifyGarment, preloadRecognizer } from '../services/recognition.js';
 import { clearUpload, getUpload, saveUpload } from '../services/upload.js';
 import { yourItem } from '../lib/wording.js';
 
@@ -34,6 +34,9 @@ export default function Upload() {
   const [previewBroken, setPreviewBroken] = useState(false);
   const [fileError, setFileError] = useState(null);
   const triedHeicPreview = useRef(false);
+  const secondInputRef = useRef(null);
+  const secondRevision = useRef(0);
+  const [secondPhoto, setSecondPhoto] = useState(null);
   // #49: an item from earlier in this session that the user can go back to.
   const [savedUpload, setSavedUpload] = useState(getUpload);
 
@@ -48,6 +51,7 @@ export default function Upload() {
     setPreviewBroken(false);
     setFileError(null);
     setPhase('choose');
+    removeSecondPhoto();
   }
 
   function handleChange(event) {
@@ -95,6 +99,36 @@ export default function Upload() {
     inputRef.current?.click();
   }
 
+  function removeSecondPhoto() {
+    secondRevision.current += 1;
+    setSecondPhoto(null);
+  }
+
+  async function handleSecondPhoto(event) {
+    const chosen = event.target.files?.[0];
+    event.target.value = '';
+    if (!chosen) return;
+    const revision = ++secondRevision.current;
+    const problem = validatePhoto(chosen);
+    if (problem) {
+      setSecondPhoto({ status: 'error', message: FILE_ERRORS[problem] });
+      return;
+    }
+    setSecondPhoto({ status: 'loading' });
+    try {
+      const { photo } = await processPhoto(chosen);
+      if (revision === secondRevision.current) {
+        setSecondPhoto({ status: 'ready', photo, fileName: chosen.name });
+      }
+    } catch {
+      if (revision === secondRevision.current) {
+        setSecondPhoto({ status: 'error', message: 'We couldn’t process the second photo. Replace or remove it to continue.' });
+      }
+    }
+  }
+
+  const secondPhotoPending = Boolean(secondPhoto && secondPhoto.status !== 'ready');
+
   async function processAndIdentify() {
     // Continue stays enabled so pressing it with no photo can say why it
     // can't go on (#16). A file-type or size error already explains, so keep it.
@@ -102,12 +136,22 @@ export default function Upload() {
       if (!fileError) setFileError('missing');
       return;
     }
+    if (secondPhotoPending) return;
     setPhase('processing');
     const started = Date.now();
     try {
       const { photo } = await processPhoto(file);
-      const detectedType = await identifyClothing({ photo, fileName: file.name });
-      saveUpload({ photo, fileName: file.name, detectedType });
+      const [primary, secondary] = await Promise.all([
+        identifyGarment({ photo, fileName: file.name }),
+        secondPhoto ? identifyGarment(secondPhoto) : null,
+      ]);
+      saveUpload({
+        photo,
+        fileName: file.name,
+        detectedType: primary?.clothingType,
+        detectedGarmentKind: primary?.garmentKind,
+        secondPhoto: secondPhoto && { photo: secondPhoto.photo, detectedGarmentKind: secondary?.garmentKind },
+      });
       const wait = MIN_LOADING_MS - (Date.now() - started);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       navigate('/identify');
@@ -150,6 +194,7 @@ export default function Upload() {
   }
 
   const hasPhoto = Boolean(file);
+  const hasSecondPreview = secondPhoto?.status === 'ready';
 
   return (
     <>
@@ -185,17 +230,51 @@ export default function Upload() {
       />
 
       {hasPhoto ? (
-        <div className="preview">
-          {previewBroken ? (
-            <div className="preview-placeholder">Preview not available for this photo</div>
-          ) : (
-            <img src={previewUrl} alt="Preview of your clothing photo" onError={handlePreviewError} />
-          )}
-          <div className="preview-actions">
-            <button type="button" className="text-link" onClick={openPicker}>Replace</button>
-            <span aria-hidden="true" className="divider">|</span>
-            <button type="button" className="text-link" onClick={reset}>Remove</button>
+        <div className={hasSecondPreview ? 'upload-previews upload-previews-paired' : 'upload-previews'}>
+          <div className="preview">
+            {hasSecondPreview && <h2 className="upload-preview-label">First photo</h2>}
+            {previewBroken ? (
+              <div className="preview-placeholder">Preview not available for this photo</div>
+            ) : (
+              <img src={previewUrl} alt="Preview of your clothing photo" onError={handlePreviewError} />
+            )}
+            <div className="preview-actions">
+              <button type="button" className="text-link" onClick={openPicker}>Replace</button>
+              <span aria-hidden="true" className="divider">|</span>
+              <button type="button" className="text-link" onClick={reset}>Remove</button>
+            </div>
           </div>
+          <section className="second-upload" aria-label="Second garment photo">
+            <input
+              ref={secondInputRef}
+              id="second-photo-input"
+              className="visually-hidden"
+              type="file"
+              accept={ACCEPT}
+              tabIndex={-1}
+              aria-label="Second garment photo"
+              onChange={handleSecondPhoto}
+            />
+            {hasSecondPreview && (
+              <>
+                <h2 className="upload-preview-label">Second photo</h2>
+                <img className="second-photo-preview" src={secondPhoto.photo} alt="Preview of your second clothing photo" />
+              </>
+            )}
+            {secondPhoto?.status === 'loading' && <Spinner label="Preparing second photo" />}
+            {secondPhoto?.status === 'error' && <Alert>{secondPhoto.message}</Alert>}
+            <div className="preview-actions">
+              <button
+                type="button"
+                className={hasSecondPreview ? 'text-link' : 'btn btn-secondary'}
+                onClick={() => secondInputRef.current?.click()}
+              >
+                {secondPhoto ? 'Replace second photo' : 'Add a second garment photo'}
+              </button>
+              {hasSecondPreview && <span aria-hidden="true" className="divider">|</span>}
+              {secondPhoto && <button type="button" className="text-link" onClick={removeSecondPhoto}>Remove second photo</button>}
+            </div>
+          </section>
         </div>
       ) : (
         <>

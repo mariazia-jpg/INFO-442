@@ -12,12 +12,14 @@ export default function Recognition() {
   const identified = upload.detectedType;
   const [selected, setSelected] = useState(upload.confirmedType || identified || null);
   const [noneOfThese, setNoneOfThese] = useState(false);
+  const [garmentKind, setGarmentKind] = useState(upload.garmentKind ?? upload.detectedGarmentKind ?? '');
+  const [secondGarmentKind, setSecondGarmentKind] = useState(upload.secondGarmentKind ?? upload.secondPhoto?.detectedGarmentKind ?? '');
 
   usePageTitle(identified ? `Is this ${identified === 'Pants' ? 'pants' : `a ${identified}`}?` : 'Choose your item type');
 
   function handleConfirm() {
     if (!selected) return;
-    confirmClothingType(selected);
+    confirmClothingType(selected, { garmentKind, secondGarmentKind });
     navigate('/preferences');
   }
 
@@ -66,6 +68,29 @@ export default function Recognition() {
               );
             })}
           </fieldset>
+
+          {selected === 'Top' && (
+            <div className="top-refinement">
+              <label htmlFor="garment-kind">What kind of top did you upload?</label>
+              <select id="garment-kind" value={garmentKind} onChange={(event) => setGarmentKind(event.target.value)}>
+                <option value="">Any top</option>
+                <option value="hoodie">Hoodie</option>
+                <option value="flannel">Button-up flannel</option>
+              </select>
+            </div>
+          )}
+
+          {upload.secondPhoto && (
+            <div className="top-refinement second-upload">
+              <img className="photo-small" src={upload.secondPhoto.photo} alt="Your second clothing photo" />
+              <label htmlFor="second-garment-kind">Second garment type</label>
+              <select id="second-garment-kind" value={secondGarmentKind} onChange={(event) => setSecondGarmentKind(event.target.value)}>
+                <option value="">Other garment or unsure</option>
+                <option value="hoodie">Hoodie</option>
+                <option value="flannel">Button-up flannel</option>
+              </select>
+            </div>
+          )}
 
           {identified && (
             <button type="button" className="text-link" onClick={() => setNoneOfThese(true)}>

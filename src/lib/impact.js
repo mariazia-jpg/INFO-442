@@ -57,3 +57,26 @@ export function estimateImpact(clothingType) {
     itemName: ITEM_NAMES[clothingType],
   };
 }
+
+/**
+ * #61: total estimated impact of several upcycled items, one clothing type per
+ * item. Unsupported types are skipped.
+ * @returns {{ waterLitres: number, co2Kg: number, wasteKg: number }}
+ */
+export function sumImpact(clothingTypes) {
+  const totals = clothingTypes.reduce((sum, clothingType) => {
+    const impact = estimateImpact(clothingType);
+    if (!impact) return sum;
+    return {
+      waterLitres: sum.waterLitres + impact.waterLitres,
+      co2Kg: sum.co2Kg + impact.co2Kg,
+      wasteKg: sum.wasteKg + impact.wasteKg,
+    };
+  }, { waterLitres: 0, co2Kg: 0, wasteKg: 0 });
+  // Adding decimals can leave float noise (0.15 + 0.2 = 0.35000000000000003).
+  return {
+    waterLitres: totals.waterLitres,
+    co2Kg: Math.round(totals.co2Kg * 10) / 10,
+    wasteKg: Math.round(totals.wasteKg * 100) / 100,
+  };
+}

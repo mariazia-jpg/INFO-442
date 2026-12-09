@@ -52,12 +52,12 @@ describe('Navigation bar', () => {
     assert.deepEqual(options.map((t) => t.trim()), ['Home', 'Log In']);
   });
 
-  it('N5 logged in: the options are Home, Start Upcycling and Log Out', async () => {
+  it('N5 / #38 logged in: the menu includes Profile', async () => {
     const page = await ctx.newPage();
     await signUp(page);
     await menuButton(page).click();
     const options = await menu(page).locator('a, button').allInnerTexts();
-    assert.deepEqual(options.map((t) => t.trim()), ['Home', 'Start Upcycling', 'Log Out']);
+    assert.deepEqual(options.map((t) => t.trim()), ['Home', 'Start Upcycling', 'Profile', 'Log Out']);
   });
 
   it('N7 Home option shows the Home page', async () => {

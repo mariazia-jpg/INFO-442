@@ -9,6 +9,7 @@ export const KEYS = {
   userTools: (userId) => `rewear:user-tools:${userId}`,
   upload: 'rewear:upload',
   materials: (userId, projectId) => `rewear:materials:${userId}:${projectId}`,
+  completed: (userId) => `rewear:completed:${userId}`,
 };
 
 function area(kind) {
